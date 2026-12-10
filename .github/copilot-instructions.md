@@ -19,8 +19,10 @@ test. Dependencies: `backend/pyproject.toml`, locked in `backend/uv.lock` (`uv s
 
 Tests (`backend/tests/`, `uv run pytest`): API tests through httpx `ASGITransport` with a fresh
 DuckDB file per test; CPI calls go to the in-process fake (`app/cpi/fake.py`, fixture `fake_cpi`).
-Change behaviour together with its tests; strict `xfail` markers pin known bugs and must be removed
-with the fix.
+Work test-first (CONTRIBUTING.md, *Test-first*): write the failing test, run it and see it fail for
+the right reason, then make it pass; a bug fix starts with a test that reproduces the bug. Strict
+`xfail` markers pin known bugs and must be removed with the fix. Frontend logic is tested with the
+`scripts/test-*.mjs` scripts. Never lower a coverage or quality gate to get a change through.
 
 ## Architecture
 

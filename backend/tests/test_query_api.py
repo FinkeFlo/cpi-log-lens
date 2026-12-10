@@ -25,9 +25,12 @@ EXPECTED_SCHEMA: dict[str, Any] = {
             "body": {
                 "tenant": "string | null — tenant id to filter; null means all tenants",
                 "level": "string | null — log level: ERROR, WARN, INFO, DEBUG",
-                "iflow": "string | null — partial IFlow name (case-insensitive LIKE match)",
+                "iflow": (
+                    "string | null — partial IFlow name (case-insensitive substring match; "
+                    "% and _ are ordinary characters)"
+                ),
                 "grep": (
-                    "string | null — case-insensitive text search in message and logger; "
+                    "string | null — case-insensitive substring search in message and logger; "
                     "when no range is supplied, searches the last 24 hours"
                 ),
                 "date_from": (

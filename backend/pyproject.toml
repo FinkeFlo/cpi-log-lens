@@ -23,6 +23,7 @@ dev = [
     "mypy==2.3.1",
     "pytest==9.1.1",
     "pytest-cov==7.1.0",
+    "pytest-timeout==2.4.0",
     "ruff==0.16.9",
 ]
 
@@ -59,9 +60,21 @@ addopts = ["-ra", "--strict-markers"]
 # A known-bug test (xfail) that starts passing fails the run, so the marker
 # is removed together with the fix.
 xfail_strict = true
+# A hanging test (deadlock, stuck event loop) fails after 60 s with all thread stacks instead
+# of blocking CI. "thread" also covers a hang inside a native call such as DuckDB.
+timeout = 60
+timeout_method = "thread"
 
 [tool.coverage.run]
 source = ["app"]
+branch = true
+
+[tool.coverage.report]
+# Measured: 96 % (statements and branches). The gate sits just below so that a change that
+# leaves code untested fails CI; raise it when coverage grows, never lower it to get a change in.
+fail_under = 95
+skip_covered = true
+show_missing = true
 
 [tool.mypy]
 python_version = "3.12"

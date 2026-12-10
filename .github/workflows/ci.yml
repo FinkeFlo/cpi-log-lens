@@ -63,12 +63,18 @@ jobs:
       - name: Fetch progress state
         working-directory: .
         run: node scripts/test-fetch-progress.mjs
+      - name: Fetch form selection
+        working-directory: .
+        run: node scripts/test-fetch-form.mjs
       - name: Schedule form and list
         working-directory: .
         run: node scripts/test-schedules.mjs
       - name: Connection test wording
         working-directory: .
         run: node scripts/test-connection-test.mjs
+      - name: Theme preference
+        working-directory: .
+        run: node scripts/test-theme.mjs
       - name: Dependency vulnerabilities
         run: |
           uv export --locked --no-dev --no-emit-project --format requirements-txt -o /tmp/requirements.txt
@@ -92,7 +98,9 @@ jobs:
         run: uv run --locked pytest --cov --cov-report=term
 
   image:
-    runs-on: ubuntu-latest
+    # Pinned: the rendered accessibility test uses Playwright 1.55.0, which does not support
+    # the Ubuntu 26.04 that ubuntu-latest now points to (support starts with Playwright 1.61).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -144,6 +152,10 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/axe-browser/node_modules/playwright/index.mjs
           AXE_CORE_PATH: ${{ runner.temp }}/axe-browser/node_modules/axe-core/axe.min.js
         run: node scripts/test-rendered-accessibility.mjs
+      - name: Main journey end to end
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/axe-browser/node_modules/playwright/index.mjs
+        run: node scripts/test-e2e.mjs
       - name: Container logs
         if: always()
         run: docker logs smoke || true
