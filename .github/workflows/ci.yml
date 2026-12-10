@@ -63,6 +63,9 @@ jobs:
       - name: Fetch progress state
         working-directory: .
         run: node scripts/test-fetch-progress.mjs
+      - name: Fetch form selection
+        working-directory: .
+        run: node scripts/test-fetch-form.mjs
       - name: Schedule form and list
         working-directory: .
         run: node scripts/test-schedules.mjs

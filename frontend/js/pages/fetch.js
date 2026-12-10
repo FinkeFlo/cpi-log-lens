@@ -1,6 +1,7 @@
 // Fetch page: the fetch form (with its saved default), progress of the job, and schedules.
 import { api } from '../api.js';
 import { LOGS_CHANGED, OPEN_TENANT_MODAL, emit } from '../events.js';
+import { loadSelection, saveSelection } from '../fetch-selection.js';
 import {
   INTERVALS, PRESETS, RANGES, coverage, intervalLabel, lastRunSummary, nextRunText, presetLabel, rangeLabel,
   relativeTime, suggestName, withValue,
@@ -27,6 +28,9 @@ export default () => ({
   },
   _hasDefaultConfig: false,
   _wantAllTenants: false,
+  _remembered: null, // the selection this browser remembers, applied once the tenants are loaded
+  _rememberedApplied: false,
+  _selectionReady: false, // from here on, changes of the form are remembered
 
   schedules: [],
   schedulesLoaded: false,
@@ -52,6 +56,13 @@ export default () => ({
 
   async init() {
     await this.loadDefaultConfig();
+    // What the user chose last wins over the saved default.
+    this._remembered = loadSelection();
+    if (this._remembered) {
+      this.form.log_types = this._remembered.log_types;
+      this.form.hours = this._remembered.hours;
+    }
+    for (const field of ['tenants', 'log_types', 'hours']) this.$watch(`form.${field}`, () => this.rememberSelection());
     // Resolve the selection whenever the tenant list is (re)loaded.
     this.$watch('$store.tenants.list', () => this.selectTenants());
     this.selectTenants();
@@ -85,13 +96,30 @@ export default () => ({
   selectTenants() {
     if (!this.$store.tenants.loaded) return;
     const all = this.tenants.map(t => t.id);
-    if (this._wantAllTenants) {
+    if (this._remembered || this._rememberedApplied) {
+      // The remembered choice, even an empty one; "all" stands for every tenant that exists now.
+      // Tenants that were deleted since drop out.
+      const wanted = this._remembered ? this._remembered.tenants : this.form.tenants;
+      this.form.tenants = wanted.includes('all') ? all : wanted.filter(id => all.includes(id));
+      this._remembered = null;
+      this._rememberedApplied = true;
+    } else if (this._wantAllTenants) {
       // Saved default config was ["all"] — resolve to the concrete list.
       this.form.tenants = all;
     } else if (all.length > 0 && this.form.tenants.length === 0 && !this._hasDefaultConfig) {
       // Only default to "all tenants" if no saved default config populated the selection.
       this.form.tenants = all;
     }
+    this._selectionReady = true;
+  },
+
+  rememberSelection() {
+    if (!this._selectionReady) return; // the tenants are not known yet, "all" would be a guess
+    saveSelection({
+      tenants: this.tenantSelection(this.form.tenants),
+      log_types: [...this.form.log_types],
+      hours: parseInt(this.form.hours),
+    });
   },
 
   // ["all"] when every tenant is selected, so tenants added later are included
