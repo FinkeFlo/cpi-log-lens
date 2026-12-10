@@ -104,13 +104,31 @@ async def test_single_entry_includes_the_raw_line(seeded):
         ({"grep": "Special"}, ["x"]),  # logger is searched as well
         ({"grep": "SPECIAL"}, ["x"]),
         ({"grep": "REFUSED"}, ["refused again", "connection refused"]),
-        # LIKE-style % / _ in the term act as wildcards (existing behavior).
+        # % and _ in a search term are ordinary characters, not LIKE wildcards.
         ({"grep": "50%"}, ["slow 50% done"]),
-        ({"grep": "l_w"}, ["slow 50% done"]),
+        ({"grep": "%"}, ["slow 50% done"]),
+        ({"grep": "l_w"}, []),
+        ({"iflow": "%"}, []),
+        ({"iflow": "Demo%"}, []),
     ],
 )
 async def test_filters(seeded, params, expected):
     assert await messages(seeded, **params) == expected
+
+
+async def test_underscore_in_an_iflow_name_matches_only_an_underscore(seeded, tmp_path):
+    # IFlow names are full of underscores; "Demo_A" must not also find "DemoXA".
+    db = app_db()
+    path = write_log(
+        tmp_path / "x.log", [log_line(ts="2026-01-15 09:00:00", thread="1-DemoXA_Worker-1", message="lookalike")]
+    )
+    await importer.import_log_file(db, "a", "trace", path, path.name, 0)
+    assert await messages(seeded, iflow="Demo_A") == ["slow 50% done", "connection refused"]
+    assert await messages(seeded, iflow="DemoXA") == ["lookalike"]
+
+
+async def test_backslash_in_a_search_term_is_literal(seeded):
+    assert await messages(seeded, grep="\\") == []
 
 
 @pytest.mark.parametrize(
