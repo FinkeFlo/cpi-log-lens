@@ -83,6 +83,30 @@ themes. The Settings theme choice is stored only when explicitly set; System fol
 Run `node scripts/test-theme.mjs` to verify persistence, system changes, and theme events without
 installing frontend dependencies.
 
+## Test-first
+
+Behaviour changes are developed test-first. This is a rule for every change, not a suggestion:
+
+1. **Red.** Write a test that describes the new or corrected behaviour and run it. It must fail, and
+   for the right reason (the assertion, not a typo or an import error).
+   - Bug fix: first a test that reproduces the bug. Never fix a bug without one.
+   - Feature: a test for the observable behaviour (API response, stored rows, rendered state), not
+     for the implementation.
+2. **Green.** Write the smallest change that makes it pass, then run the whole suite.
+3. **Refactor.** Clean up with the tests green. Refactoring and behaviour changes stay in separate
+   commits.
+
+Where the tests go: backend behaviour in `backend/tests/` (`uv run pytest`), frontend logic in a
+`scripts/test-*.mjs` script that CI runs. If a bug cannot be fixed in the same change, pin it with
+`@pytest.mark.xfail(reason="<issue>: …")` (strict, see above).
+
+Exceptions need a reason in the pull request: documentation, comments, dependency bumps, CSS-only or
+copy changes, and CI or build configuration that has no test seam. Everything else without a test is
+sent back in review.
+
+The pull request description records the red step: the test name and the failure message it showed
+before the change. Do not lower a coverage or quality gate to get a change through.
+
 ## Pull requests
 
 - One logical change per pull request, branched from an up-to-date `main`.
@@ -94,7 +118,7 @@ installing frontend dependencies.
   these messages.
 - Keep refactoring and behavior changes in separate commits.
 - CI must pass (lint, formatting, type check, tests, dependency audit, image build and smoke test). Describe how you
-  tested the change in the pull request.
+  tested the change in the pull request, including the failing test from the [test-first](#test-first) step.
 - Update the README configuration table when you add or change an environment variable.
 
 ## Reporting bugs
