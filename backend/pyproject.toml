@@ -56,7 +56,9 @@ ignore = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = ["-ra", "--strict-markers"]
+# perf: scale tests (tests/test_scale.py), run on request with `pytest -m perf`.
+markers = ["perf: memory and speed with a lot of data; skipped unless selected with -m perf"]
+addopts = ["-ra", "--strict-markers", "-m", "not perf"]
 # A known-bug test (xfail) that starts passing fails the run, so the marker
 # is removed together with the fix.
 xfail_strict = true
