@@ -104,6 +104,12 @@ async def list_iflows(db: Database, tenant: str | None = None) -> list[str]:
     return await db.read(_run)
 
 
+def _contains(term: str) -> str:
+    """ILIKE pattern for "contains this text": %, _ and \\ in the term are literal characters."""
+    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
 def _list_conditions(
     *,
     tenant: str | None,
@@ -123,11 +129,11 @@ def _list_conditions(
         conditions.append("upper(level) = ?")
         params.append(level.upper())
     if iflow:
-        conditions.append("iflow ILIKE ?")
-        params.append(f"%{iflow}%")
+        conditions.append("iflow ILIKE ? ESCAPE '\\'")
+        params.append(_contains(iflow))
     if grep:
-        conditions.append("(message ILIKE ? OR logger ILIKE ?)")
-        params.extend([f"%{grep}%", f"%{grep}%"])
+        conditions.append("(message ILIKE ? ESCAPE '\\' OR logger ILIKE ? ESCAPE '\\')")
+        params.extend([_contains(grep), _contains(grep)])
     if date_from:
         conditions.append("timestamp >= CAST(? AS TIMESTAMP)")
         params.append(date_from)
