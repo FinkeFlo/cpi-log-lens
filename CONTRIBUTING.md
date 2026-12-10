@@ -42,7 +42,9 @@ uv run pytest --cov      # tests; fails below the 95 % coverage gate or when one
 migration runs once, in its own transaction, recorded in `schema_version`. Never edit a migration
 that has been released; add a new one.
 
-Tests live in `backend/tests/`. Each test gets a fresh DuckDB file and a started app, called through
+Tests live in `backend/tests/`. `uv run pytest -m perf` runs the scale tests (`tests/test_scale.py`, 1 million
+entries, about 5 s): importing a 150 MB file with a small DuckDB memory limit must not grow the process by anything
+like the file size, and the common queries must stay fast. CI runs them; the normal run skips them. Each test gets a fresh DuckDB file and a started app, called through
 httpx without a server; CPI requests go to an in-process fake CPI server (`app/cpi/fake.py`), so no
 tenant is needed. Use synthetic log lines only (`log_line()` / `numbered_lines()`). A known bug can be pinned
 with `@pytest.mark.xfail(reason="<finding or issue>: …")`; xfail is strict, so remove the marker in the

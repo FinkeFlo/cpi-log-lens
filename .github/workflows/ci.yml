@@ -96,6 +96,8 @@ jobs:
         run: uv sync --locked
       - name: Tests
         run: uv run --locked pytest --cov --cov-report=term
+      - name: Scale tests (memory and speed with 1 million entries)
+        run: uv run --locked pytest -m perf
 
   image:
     # Pinned: the rendered accessibility test uses Playwright 1.55.0, which does not support
