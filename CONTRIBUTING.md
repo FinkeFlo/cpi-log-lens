@@ -68,8 +68,10 @@ and `node scripts/test-connection-test.mjs` for the wording of connection test r
 Run `node scripts/test-accessibility.mjs` to check page links and titles, native-dialog focus
 handling, backdrop dismissal/focus restoration, mobile navigation naming, and keyboard activation
 of log details. CI also runs `scripts/test-rendered-accessibility.mjs` and `scripts/test-e2e.mjs` against its
-smoke-test container with Chromium via Playwright (pinned test-only versions: axe-core 4.10.3,
-Playwright 1.55.0); these do not add frontend runtime or build dependencies. `test-e2e.mjs` walks the
+smoke-test container with Chromium via Playwright (pinned test-only versions: axe-core 4.14.1,
+Playwright 1.66.0, set in the `image` job of `.github/workflows/ci.yml`; Dependabot does not track them, so
+update them by hand and read the Playwright release notes, since each Playwright release supports only certain
+Ubuntu versions); these do not add frontend runtime or build dependencies. `test-e2e.mjs` walks the
 main journey in a real browser (demo import, filters, shareable address, entry drawer, Fetch
 selection after a reload, stats). To run it locally, start the app (for example with a fresh
 `DB_PATH`) and run

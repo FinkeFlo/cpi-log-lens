@@ -100,9 +100,7 @@ jobs:
         run: uv run --locked pytest -m perf
 
   image:
-    # Pinned: the rendered accessibility test uses Playwright 1.55.0, which does not support
-    # the Ubuntu 26.04 that ubuntu-latest now points to (support starts with Playwright 1.61).
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -147,7 +145,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/axe-browser"
           npm install --prefix "$RUNNER_TEMP/axe-browser" --no-save --no-package-lock \
-            playwright@1.55.0 axe-core@4.10.3
+            playwright@1.66.0 axe-core@4.14.1
           "$RUNNER_TEMP/axe-browser/node_modules/.bin/playwright" install --with-deps chromium
       - name: Audit rendered pages and dialogs with axe-core
         env:
