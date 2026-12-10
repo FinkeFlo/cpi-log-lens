@@ -152,6 +152,10 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/axe-browser/node_modules/playwright/index.mjs
           AXE_CORE_PATH: ${{ runner.temp }}/axe-browser/node_modules/axe-core/axe.min.js
         run: node scripts/test-rendered-accessibility.mjs
+      - name: Main journey end to end
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/axe-browser/node_modules/playwright/index.mjs
+        run: node scripts/test-e2e.mjs
       - name: Container logs
         if: always()
         run: docker logs smoke || true
