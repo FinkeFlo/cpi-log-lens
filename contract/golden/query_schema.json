@@ -1,0 +1,35 @@
+{
+  "description": "CPI Log Lens query API. Use POST /api/query to search SAP CPI log entries. Use GET /api/stats to get aggregated statistics.",
+  "endpoints": {
+    "POST /api/query": {
+      "description": "Search log entries with optional filters.",
+      "body": {
+        "tenant": "string | null — tenant id to filter; null means all tenants",
+        "level": "string | null — log level: ERROR, WARN, INFO, DEBUG",
+        "iflow": "string | null — partial IFlow name (case-insensitive substring match; % and _ are ordinary characters)",
+        "grep": "string | null — case-insensitive substring search in message and logger; when no range is supplied, searches the last 24 hours",
+        "date_from": "string | null — inclusive ISO date/datetime lower bound; timezone-less values are interpreted as UTC and offset-aware values are normalized to UTC",
+        "date_to": "string | null — inclusive ISO date/datetime upper bound; a bare date includes the full day",
+        "limit": "integer 1–200 — max entries to return (default 50)"
+      },
+      "response": {
+        "total_matching": "total rows matching the filter (may exceed limit)",
+        "returned": "number of rows returned",
+        "summary": "short natural-language summary of the result",
+        "items": "array of log entries",
+        "item_fields": "id, tenant, log_type, filename, timestamp, level, logger, iflow, message, ip, node"
+      }
+    },
+    "GET /api/stats": {
+      "description": "Aggregated statistics (level distribution, top error iflows, timeline).",
+      "params": {
+        "tenant": "optional tenant id"
+      }
+    },
+    "GET /api/tenants": {
+      "description": "List configured tenants."
+    }
+  },
+  "available_tenants": [],
+  "tip": "Start with GET /api/query/schema to understand the data, then POST /api/query with filters."
+}

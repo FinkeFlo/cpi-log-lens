@@ -9,6 +9,11 @@ updates:
       # DuckDB upgrades can change the on-disk storage format: upgrade deliberately.
       - dependency-name: duckdb
         update-types: [version-update:semver-major, version-update:semver-minor]
+  - package-ecosystem: uv
+    directory: /contract
+    schedule: { interval: weekly }
+    groups:
+      contract-minor-and-patch: { update-types: [minor, patch] }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }

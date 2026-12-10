@@ -99,6 +99,31 @@ jobs:
       - name: Scale tests (memory and speed with 1 million entries)
         run: uv run --locked pytest -m perf
 
+  contract:
+    # Black-box tests of the HTTP API against a running server (see contract/README.md).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: "*/uv.lock"
+      - name: Install the server under test
+        working-directory: backend
+        run: uv sync --locked
+      - name: Install the contract tests
+        working-directory: contract
+        run: uv sync --locked
+      - name: Lint
+        working-directory: contract
+        run: |
+          uv run --locked ruff check --output-format github .
+          uv run --locked ruff format --check .
+      - name: Contract tests
+        working-directory: contract
+        run: uv run --locked pytest
+
   image:
     runs-on: ubuntu-latest
     steps:
