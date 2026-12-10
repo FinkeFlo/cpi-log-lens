@@ -7,6 +7,7 @@ import { registerDialogDirective } from './dialog.js';
 import fetchPage from './pages/fetch.js';
 import settingsPage from './pages/settings.js';
 import statsPage from './pages/stats.js';
+import fetchForm from './stores/fetchForm.js';
 import fetchJob from './stores/fetchJob.js';
 import route from './stores/route.js';
 import tenants from './stores/tenants.js';
@@ -16,6 +17,7 @@ import toast from './stores/toast.js';
 Alpine.store('toast', toast);
 Alpine.store('route', route);
 Alpine.store('tenants', tenants);
+Alpine.store('fetchForm', fetchForm);
 Alpine.store('fetchJob', fetchJob);
 Alpine.store('theme', theme);
 

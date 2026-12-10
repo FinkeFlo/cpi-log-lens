@@ -20,11 +20,6 @@ const emptySchedule = () => ({
 });
 
 export default () => ({
-  form: {
-    tenants: [], // selected tenant ids
-    log_types: [...LOG_TYPES],
-    hours: 24,
-  },
   _hasDefaultConfig: false,
   _wantAllTenants: false,
 
@@ -46,12 +41,18 @@ export default () => ({
     return this.$store.fetchJob;
   },
 
+  // The selection lives in a store: this component is created again on every visit to the page.
+  get form() {
+    return this.$store.fetchForm;
+  },
+
   get tenants() {
     return this.$store.tenants.list;
   },
 
   async init() {
-    await this.loadDefaultConfig();
+    // A returning visit keeps what the user chose; only the first one starts from the saved default.
+    if (!this.form.ready) await this.loadDefaultConfig();
     // Resolve the selection whenever the tenant list is (re)loaded.
     this.$watch('$store.tenants.list', () => this.selectTenants());
     this.selectTenants();
@@ -85,6 +86,12 @@ export default () => ({
   selectTenants() {
     if (!this.$store.tenants.loaded) return;
     const all = this.tenants.map(t => t.id);
+    if (this.form.ready) {
+      // Keep the choice, even an empty one; only tenants that no longer exist drop out.
+      this.form.tenants = this.form.tenants.filter(id => all.includes(id));
+      return;
+    }
+    if (all.length > 0) this.form.ready = true;
     if (this._wantAllTenants) {
       // Saved default config was ["all"] — resolve to the concrete list.
       this.form.tenants = all;

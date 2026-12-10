@@ -60,6 +60,7 @@ Run `node scripts/test-browse-url.mjs` to check Browse URL round-tripping and in
 paging (newer, older, jump to time, page size), the result states (no data yet, no matches, failed
 requests) and the log entry drawer,
 `node scripts/test-fetch-progress.mjs` to check fetch progress per tenant and log type,
+`node scripts/test-fetch-form.mjs` to check that the Fetch form keeps its tenant selection between visits,
 `node scripts/test-schedules.mjs` for the schedule durations, gap warning, next run and last result,
 and `node scripts/test-connection-test.mjs` for the wording of connection test results.
 Run `node scripts/test-accessibility.mjs` to check page links and titles, native-dialog focus
