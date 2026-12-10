@@ -34,7 +34,7 @@ Before pushing, run the checks CI runs (in `backend/`):
 uv run ruff check .      # lint (add --fix for automatic fixes)
 uv run ruff format .     # formatting
 uv run mypy .            # type check
-uv run pytest            # tests
+uv run pytest --cov      # tests; fails below the 95 % coverage gate or when one test runs over 60 s
 ```
 
 **Schema changes** go into a new migration file in `backend/app/migrations/` with the next number:
