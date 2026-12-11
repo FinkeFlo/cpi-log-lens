@@ -37,6 +37,7 @@ pub struct AppState {
     pub lag: Arc<LoopLag>,
     pub db: db::Database,
     pub stats: Arc<services::stats::StatsCache>,
+    pub fetch: Arc<services::fetch::FetchGate>,
 }
 
 /// Why the app could not start.
@@ -74,7 +75,12 @@ impl AppState {
         .await
         .map_err(|e| StartError::Task(e.to_string()))??;
         services::tenants::load_from_file(&db, &settings).await?;
-        Ok(Self { settings, lag: Arc::new(LoopLag::default()), db, stats: Arc::default() })
+        // Runs that were still going when the app stopped or crashed.
+        let interrupted = db.write(|conn| repo::fetch_runs::mark_interrupted(conn, moment::now())).await?;
+        if interrupted > 0 {
+            tracing::warn!(target: "cpi", "{interrupted} fetch run(s) were cut off by the last stop and are marked interrupted");
+        }
+        Ok(Self { settings, lag: Arc::new(LoopLag::default()), db, stats: Arc::default(), fetch: Arc::default() })
     }
 }
 
@@ -297,7 +303,7 @@ mod tests {
         let (_dir, app) = app_with(&[]).await;
         let evil = [("origin", "https://evil.example")];
         for method in ["POST", "PUT", "DELETE", "PATCH"] {
-            let (status, _, body) = call(&app, method, "/api/db/clear", &evil).await;
+            let (status, _, body) = call(&app, method, "/api/schedules", &evil).await;
             assert_eq!(
                 (status, json_of(&body)),
                 (StatusCode::FORBIDDEN, json!({"detail": "cross-origin request refused"})),
@@ -307,11 +313,11 @@ mod tests {
         let (status, headers, _) = call(&app, "GET", "/healthz", &evil).await;
         assert_eq!(status, StatusCode::OK);
         assert!(!headers.contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN));
-        // the app's own origin and requests without an origin pass the guard (the route does not exist yet)
+        // the app's own origin and requests without an origin pass the guard (the route does not exist yet: schedules come with phase 5)
         for origin in [&[("origin", "http://localhost:8080")][..], &[][..]] {
-            assert_eq!(call(&app, "POST", "/api/db/clear", origin).await.0, StatusCode::METHOD_NOT_ALLOWED);
+            assert_eq!(call(&app, "POST", "/api/schedules", origin).await.0, StatusCode::METHOD_NOT_ALLOWED);
         }
-        let (status, ..) = call(&app, "OPTIONS", "/api/db/clear", &evil).await;
+        let (status, ..) = call(&app, "OPTIONS", "/api/schedules", &evil).await;
         assert_ne!(status, StatusCode::FORBIDDEN);
     }
 
@@ -329,8 +335,8 @@ mod tests {
         let (status, headers, _) = call(&app, "OPTIONS", "/healthz", &preflight).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_ORIGIN], "https://ui.example.com");
-        assert_eq!(call(&app, "POST", "/api/db/clear", &ui).await.0, StatusCode::METHOD_NOT_ALLOWED); // passes the guard
-        let (status, ..) = call(&app, "POST", "/api/db/clear", &[("origin", "https://evil.example")]).await;
+        assert_eq!(call(&app, "POST", "/api/schedules", &ui).await.0, StatusCode::METHOD_NOT_ALLOWED); // passes the guard
+        let (status, ..) = call(&app, "POST", "/api/schedules", &[("origin", "https://evil.example")]).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
         let (_, headers, _) = call(&app, "GET", "/healthz", &[("origin", "https://evil.example")]).await;
         assert!(!headers.contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN));

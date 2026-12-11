@@ -1,6 +1,7 @@
 //! The Rust server answers like the Python backend on the same database: the log list with all its cursors and
-//! filters, entries, the IFlow list, the query API and the statistics. `scripts/logs-differential.py` builds the
-//! database and records the Python answers; this test replays the requests. It only runs when `CPI_DIFF_DIR` is set
+//! filters, entries, the IFlow list, the query API, the statistics and the database administration (info, cleanup,
+//! clear). `scripts/logs-differential.py` builds the database and records the Python answers; this test replays the
+//! requests. It only runs when `CPI_DIFF_DIR` is set
 //! (CI does, see rust.yml):
 //!
 //! ```text
@@ -47,8 +48,11 @@ async fn the_answers_of_the_python_backend_are_the_answers_of_the_rust_server() 
         return;
     };
     let work = tempfile::tempdir().unwrap();
+    // The requests at the end delete entries: the Rust server works on a copy, like Python does.
+    let database = work.path().join("diff.duckdb");
+    std::fs::copy(dir.join("diff.duckdb"), &database).unwrap();
     let env = HashMap::from([
-        ("DB_PATH".to_owned(), dir.join("diff.duckdb").display().to_string()),
+        ("DB_PATH".to_owned(), database.display().to_string()),
         ("LOGS_DIR".to_owned(), work.path().join("logs").display().to_string()),
         ("TENANTS_CONFIG".to_owned(), work.path().join("none.jsonc").display().to_string()),
         ("STATS_CACHE_SECONDS".to_owned(), "0".to_owned()),

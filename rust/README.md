@@ -7,10 +7,10 @@ reference until the parity gate (phase 6): the [contract tests](../contract/READ
 
 | Crate | What |
 |---|---|
-| `server` | Library with all behaviour: configuration, logging, the database (writer thread, read pool, migrations, storage upgrade, backups), tenants and the fetch form default, the log list with its cursors, the query API and the statistics, the HTTP API, the UI files |
+| `server` | Library with all behaviour: configuration, logging, the database (writer thread, read pool, migrations, storage upgrade, backups), tenants and the fetch form default, the log list with its cursors, the query API and the statistics, the database administration (info, clear, cleanup, backups), the HTTP API, the UI files |
 | `cli` | `cpi-log-lens serve`, the headless binary (Docker, scripts) |
 
-Not there yet (see the phases of the plan): the admin endpoints (3d: info, clear, cleanup, backups, storage upgrade), CPI fetching and the connection tests (4), scheduling (5), the Docker switch (7),
+Not there yet (see the phases of the plan): CPI fetching and the connection tests (4), scheduling (5), the Docker switch (7),
 the desktop shell (8).
 
 ## Run
@@ -52,5 +52,5 @@ CONTRACT_SERVER_CMD="$PWD/../rust/target/release/cpi-log-lens serve --port {port
 - Times are UTC. The bundled DuckDB has no ICU, so the session time zone is UTC (spike report, finding 1).
 - The `duckdb` crate is pinned exactly (`=1.10506.1` is DuckDB 1.5.6); upgrading it is a deliberate change.
 - The migrations are the Python backend's: `.sql` files are shared (`include_str!`), `.py` ones are ported to Rust. A database file made by either opens in the other (`scripts/db-roundtrip.py`, run by CI).
-- The log list, the query API and the statistics answer exactly like the Python backend on the same database: `scripts/logs-differential.py` records Python's answers to ~430 requests about synthetic entries (all cursor kinds, ties, filters with `%`/`_`/`\\`, bad input), `rust/server/tests/python_logs.rs` replays them (run by CI; both steps are described in the test file). The contract tests of these endpoints join the scope with phase 4, when a fetch can fill the database.
+- The log list, the query API, the statistics and the database administration answer exactly like the Python backend on the same database: `scripts/logs-differential.py` records Python's answers to ~430 requests about synthetic entries (all cursor kinds, ties, cleanups and clear, filters with `%`/`_`/`\\`, bad input), `rust/server/tests/python_logs.rs` replays them (run by CI; both steps are described in the test file). The contract tests of these endpoints join the scope with phase 4, when a fetch can fill the database.
 - No `unwrap()` or `expect()` outside tests (clippy warns), no `unsafe` (forbidden).

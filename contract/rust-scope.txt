@@ -71,3 +71,9 @@ test_query.py::test_an_invalid_date_in_a_query_is_refused
 test_query.py::test_an_inverted_range_in_a_query_is_refused
 test_query.py::test_a_limit_that_is_not_a_number_is_refused
 test_query.py::test_the_statistics_of_an_empty_database
+
+# Phase 3d: database administration. The tests that put entries in through a fetch follow with phase 4; what they
+# check is compared with the Python backend by scripts/logs-differential.py.
+test_admin.py::test_clearing_an_empty_database_is_fine
+test_admin.py::test_the_age_of_a_cleanup_must_be_between_1_and_36500_days
+test_admin.py::test_a_cleanup_needs_an_age

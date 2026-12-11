@@ -612,6 +612,63 @@ pub async fn compute_stats(db: &Database, tenant: Option<String>, now: Stamp) ->
     .await
 }
 
+// ── administration ───────────────────────────────────────────────────────────
+
+/// Size of the database file and what is in it.
+pub async fn get_db_info(db: &Database, db_path: std::path::PathBuf) -> Result<Value, DbError> {
+    db.read(move |conn| {
+        let size_bytes = std::fs::metadata(&db_path).map_or(0, |m| m.len());
+        let entries = scalar_i64(conn, "SELECT COUNT(*) FROM logs", Vec::new())?;
+        let tenants = scalar_i64(conn, "SELECT COUNT(*) FROM tenants", Vec::new())?;
+        let schema_version: Option<i64> =
+            conn.query_row("SELECT max(version) FROM schema_version", [], |r| r.get(0))?;
+        Ok(json!({
+            "path": db_path.display().to_string(),
+            "size_bytes": size_bytes,
+            "size_mb": (size_bytes as f64 / 1024.0 / 1024.0 * 10.0).round() / 10.0,
+            "entries": entries,
+            "tenants": tenants,
+            "schema_version": schema_version,
+        }))
+    })
+    .await
+}
+
+/// Deletes all entries and the history of fetches and imports; tenants and schedules stay.
+pub async fn clear_db(db: &Database) -> Result<(), DbError> {
+    db.write(|conn| {
+        // CHECKPOINT frees the blocks of the deleted rows for reuse; the file itself does not shrink.
+        conn.execute_batch(
+            "DELETE FROM logs; DELETE FROM fetch_runs; DELETE FROM file_imports; DELETE FROM unparsed_lines; CHECKPOINT",
+        )
+    })
+    .await
+}
+
+/// Deletes the entries older than `older_than_days` days (of one tenant, if given): how many went, how many remain.
+pub async fn cleanup_old_logs(
+    db: &Database,
+    older_than_days: i64,
+    tenant: Option<String>,
+    now: Stamp,
+) -> Result<Value, DbError> {
+    let cutoff = moment::iso_space(now - time::Duration::days(older_than_days));
+    db.write(move |conn| {
+        let mut condition = "timestamp < CAST(? AS TIMESTAMP)".to_owned();
+        let mut params = vec![text(&cutoff)];
+        if let Some(tenant) = tenant.as_deref().filter(|t| !t.is_empty() && *t != "all") {
+            condition.push_str(" AND tenant = ?");
+            params.push(text(tenant));
+        }
+        let deleted = scalar_i64(conn, &format!("SELECT COUNT(*) FROM logs WHERE {condition}"), params.clone())?;
+        conn.execute(&format!("DELETE FROM logs WHERE {condition}"), params_from_iter(params))?;
+        let remaining = scalar_i64(conn, "SELECT COUNT(*) FROM logs", Vec::new())?;
+        conn.execute_batch("CHECKPOINT")?; // reclaim disk space freed by the delete
+        Ok(json!({ "deleted": deleted, "remaining": remaining }))
+    })
+    .await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

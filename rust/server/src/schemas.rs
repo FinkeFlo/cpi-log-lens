@@ -179,6 +179,21 @@ impl Model for LogsQuery {
     }
 }
 
+/// The body of `POST /api/db/cleanup`: delete entries older than this many days, optionally of one tenant.
+#[derive(Debug, Clone)]
+pub struct CleanupRequest {
+    pub older_than_days: i64,
+    pub tenant: Option<String>,
+}
+
+impl Model for CleanupRequest {
+    fn parse(fields: &mut Fields<'_>) -> Option<Self> {
+        let older_than_days = fields.required_integer("older_than_days", 1, 36500);
+        let tenant = fields.optional_string("tenant", &ANY_TEXT);
+        Some(Self { older_than_days: older_than_days?, tenant: tenant? })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

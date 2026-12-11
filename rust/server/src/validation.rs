@@ -303,6 +303,16 @@ impl<'a> Fields<'a> {
         }
     }
 
+    /// A required integer in `min..=max`.
+    pub fn required_integer(&mut self, name: &str, min: i64, max: i64) -> Option<i64> {
+        if self.object.contains_key(name) {
+            return self.integer(name, 0, min, max);
+        }
+        let loc = self.at(name);
+        self.fail("missing", loc, "Field required", Value::Object(self.object.clone()), None);
+        None
+    }
+
     /// An integer that may be absent.
     pub fn optional_integer(&mut self, name: &str, min: i64, max: i64) -> Option<Option<i64>> {
         if self.object.contains_key(name) { self.integer(name, 0, min, max).map(Some) } else { Some(None) }
