@@ -75,24 +75,24 @@ def test_the_server_answers_without_the_ui_when_its_directory_is_missing(make_se
 
 def test_logs_can_be_written_as_json_lines(make_server):
     server = make_server("json-log", LOG_LEVEL="info", LOG_FORMAT="json")
-    httpx.get(f"{server.url}/api/tenants")
+    httpx.get(f"{server.url}/api/nothing-here")
     server.stop()
     entries = [json.loads(text) for text in server.log_path.read_text().splitlines() if text.strip()]
     assert entries, "the server logged nothing"
     for entry in entries:
         assert {"ts", "level", "logger", "msg"} <= set(entry)
-    request = next(e for e in entries if e.get("path") == "/api/tenants")
-    assert (request["method"], request["status"]) == ("GET", 200)
+    request = next(e for e in entries if e.get("path") == "/api/nothing-here")
+    assert (request["method"], request["status"]) == ("GET", 404)
     assert isinstance(request["dur_ms"], int | float)
 
 
 def test_logs_are_text_by_default_and_the_level_filters(make_server):
     server = make_server("text-log", LOG_LEVEL="info")
-    httpx.get(f"{server.url}/api/tenants")
+    httpx.get(f"{server.url}/api/nothing-here")
     httpx.get(f"{server.url}/healthz")
     server.stop()
     text = server.log_path.read_text()
-    assert "GET /api/tenants 200" in text
+    assert "GET /api/nothing-here 404" in text
     assert "/healthz" not in text  # liveness checks are only logged at debug level
 
 

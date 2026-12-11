@@ -1,0 +1,30 @@
+[package]
+name = "cpi-log-lens-server"
+description = "CPI Log Lens: the HTTP API and the web UI, as a library"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "cpi_log_lens_server"
+
+[dependencies]
+axum.workspace = true
+tokio.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+serde_json.workspace = true
+time.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+tempfile.workspace = true
+http-body-util.workspace = true
+
+[lints]
+workspace = true

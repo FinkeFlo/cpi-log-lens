@@ -7,6 +7,9 @@ implementation of the API:
                           run the server itself, not through a wrapper that would outlive a signal.
                           Default: the Python backend (uvicorn from its virtual environment).
     CONTRACT_SERVER_CWD   working directory of that command. Default: ../backend
+    CONTRACT_SCOPE_FILE   optional: a text file with one test id prefix per line (`#` starts a comment). Only
+                          tests whose id starts with one of them run. For a server that does not implement
+                          the whole API yet; see rust-scope.txt. Without it, everything runs.
 
 The server is configured only through environment variables (the names the README documents):
 DB_PATH, LOGS_DIR, BACKUP_DIR, TENANTS_CONFIG, LOG_LEVEL, ... Every test module gets a server with
@@ -243,6 +246,25 @@ class Api(httpx.Client):
         assert self.post("/api/db/clear").status_code == 200
         for backup in (self.server.data / "backups").glob("*.duckdb"):
             backup.unlink()  # backups are files the server writes; a test starts without those of earlier tests
+
+
+@pytest.fixture
+def client(server: Server) -> Iterator[httpx.Client]:
+    """A plain HTTP client for the module's server. Unlike `api` it does not reset anything first, so it also
+    works against a server that has no tenants, schedules or database endpoints yet."""
+    with httpx.Client(base_url=server.url, timeout=60) as http:
+        yield http
+
+
+def pytest_collection_modifyitems(config, items):
+    scope_file = os.environ.get("CONTRACT_SCOPE_FILE")
+    if not scope_file:
+        return
+    lines = (line.split("#", 1)[0].strip() for line in Path(scope_file).read_text().splitlines())
+    prefixes = tuple(line for line in lines if line)
+    selected = [item for item in items if item.nodeid.startswith(prefixes)]
+    config.hook.pytest_deselected(items=[item for item in items if item not in selected])
+    items[:] = selected
 
 
 @pytest.fixture

@@ -1,0 +1,122 @@
+# The Rust implementation (rust/, see docs/superpowers/specs/2026-12-10-desktop-app-design.md): format, lint, unit tests,
+# coverage, dependency policy, the contract suite against the Rust server, and a build on macOS and Windows.
+# Runs only when something it depends on changes.
+name: rust
+
+on:
+  pull_request:
+    paths: ["rust/**", "contract/**", "frontend/**", ".github/workflows/rust.yml"]
+  push:
+    branches: [main]
+    paths: ["rust/**", "contract/**", "frontend/**", ".github/workflows/rust.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # The line coverage the unit tests of the server crate must reach; raise it, never lower it.
+  COVERAGE_MIN_LINES: 95
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy --no-self-update
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --locked --workspace
+
+  coverage:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal --component llvm-tools-preview --no-self-update
+      - uses: taiki-e/install-action@v2.90.19
+        with:
+          tool: cargo-llvm-cov
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+      - name: Coverage of the server crate
+        # The CLI is a thin shell around the library; the contract job exercises it end to end.
+        run: cargo llvm-cov --locked --package cpi-log-lens-server --fail-under-lines "$COVERAGE_MIN_LINES" --summary-only
+
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: EmbarkStudios/cargo-deny-action@v2.1.5
+        with:
+          manifest-path: rust/Cargo.toml
+          command: check
+          arguments: --all-features
+
+  contract:
+    # The contract suite (contract/) against the Rust server. rust-scope.txt lists the part that is implemented;
+    # it shrinks to nothing when the Rust server passes everything (phase 6 of the plan).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal --no-self-update
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: contract/uv.lock
+      - name: Build the server
+        working-directory: rust
+        run: cargo build --locked --release --package cpi-log-lens
+      - name: Contract tests against the Rust server
+        working-directory: contract
+        env:
+          CONTRACT_SERVER_CMD: ${{ github.workspace }}/rust/target/release/cpi-log-lens serve --port {port}
+          CONTRACT_SERVER_CWD: ${{ github.workspace }}
+          CONTRACT_SCOPE_FILE: rust-scope.txt
+        run: |
+          uv sync --locked
+          uv run --locked pytest
+
+  portable:
+    # Windows and macOS build and test early: the desktop app ships there.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal --no-self-update
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+      - name: Tests
+        run: cargo test --locked --workspace
