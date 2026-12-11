@@ -34,6 +34,11 @@ impl ApiError {
         Self::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
     }
 
+    /// Invalid input: `detail` is the list of what is wrong, like FastAPI answers (see `validation`).
+    pub fn validation(detail: Vec<Value>) -> Self {
+        Self { status: StatusCode::UNPROCESSABLE_ENTITY, body: json!({ "detail": detail }), retry_after_s: None }
+    }
+
     /// The database is busy: try again shortly.
     pub fn busy(detail: impl Into<String>) -> Self {
         Self { retry_after_s: Some(5), ..Self::new(StatusCode::SERVICE_UNAVAILABLE, detail) }
@@ -50,6 +55,19 @@ impl ApiError {
 
     pub fn status(&self) -> StatusCode {
         self.status
+    }
+}
+
+impl From<crate::db::DbError> for ApiError {
+    /// A busy database is the caller's to retry; anything else is a bug or a failure to log, not to show.
+    fn from(error: crate::db::DbError) -> Self {
+        match error {
+            crate::db::DbError::Busy(detail) => Self::busy(detail),
+            other => {
+                tracing::error!(target: "cpi", "database error: {other}");
+                Self::internal()
+            }
+        }
     }
 }
 
@@ -86,6 +104,29 @@ mod tests {
         assert_eq!((status, body), (StatusCode::METHOD_NOT_ALLOWED, json!({"detail": "Method Not Allowed"})));
         let (status, _, body) = parts(ApiError::forbidden("nope")).await;
         assert_eq!((status, body), (StatusCode::FORBIDDEN, json!({"detail": "nope"})));
+    }
+
+    #[tokio::test]
+    async fn invalid_input_lists_what_is_wrong() {
+        let (status, _, body) = parts(ApiError::validation(vec![json!({"loc": ["body", "id"], "msg": "bad"})])).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(body, json!({"detail": [{"loc": ["body", "id"], "msg": "bad"}]}));
+    }
+
+    #[tokio::test]
+    async fn database_errors_become_503_or_a_plain_500() {
+        let busy = ApiError::from(crate::db::DbError::Busy("database busy: x".into()));
+        assert_eq!(
+            parts(busy).await,
+            (StatusCode::SERVICE_UNAVAILABLE, Some("5".into()), json!({"detail": "database busy: x"}))
+        );
+        for error in [crate::db::DbError::Closed, crate::db::DbError::Duckdb(duckdb::Error::QueryReturnedNoRows)] {
+            let (status, retry, body) = parts(ApiError::from(error)).await;
+            assert_eq!(
+                (status, retry, body),
+                (StatusCode::INTERNAL_SERVER_ERROR, None, json!({"detail": "Internal server error"}))
+            );
+        }
     }
 
     #[tokio::test]

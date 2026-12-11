@@ -236,14 +236,27 @@ class Api(httpx.Client):
         return res.json()
 
     def reset(self) -> None:
-        """Back to an empty app: no running job, tenants (with their data), schedules, entries, history, backups."""
-        self.post("/api/fetch/cancel")
-        self.wait_job()
-        for schedule in self.get("/api/schedules").json():
+        """Back to an empty app: no running job, tenants (with their data), schedules, entries, history, backups.
+
+        With CONTRACT_SCOPE_FILE a server may not have every endpoint yet; what answers 404 or 405 is left out of
+        the reset (it has no state to reset). A complete server must answer all of them."""
+        scoped = bool(os.environ.get("CONTRACT_SCOPE_FILE"))
+
+        def call(method: str, path: str, **kwargs) -> httpx.Response | None:
+            res = self.request(method, path, **kwargs)
+            if scoped and res.status_code in (404, 405):
+                return None
+            return res
+
+        if call("POST", "/api/fetch/cancel") is not None:
+            self.wait_job()
+        schedules = call("GET", "/api/schedules")
+        for schedule in schedules.json() if schedules is not None else []:
             self.delete(f"/api/schedules/{schedule['id']}")
         for tenant in self.get("/api/tenants").json():
             self.delete(f"/api/tenants/{tenant['id']}", params={"purge": "true"})
-        assert self.post("/api/db/clear").status_code == 200
+        cleared = call("POST", "/api/db/clear")
+        assert cleared is None or cleared.status_code == 200
         for backup in (self.server.data / "backups").glob("*.duckdb"):
             backup.unlink()  # backups are files the server writes; a test starts without those of earlier tests
 
