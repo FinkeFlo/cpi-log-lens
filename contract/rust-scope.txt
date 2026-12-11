@@ -56,3 +56,18 @@ test_config.py::test_a_seed_path_that_is_a_directory_is_ignored
 test_config.py::test_the_fetch_form_default_can_be_saved_and_read
 test_config.py::test_the_fetch_form_default_has_defaults_of_its_own
 test_config.py::test_an_invalid_fetch_form_default_is_refused
+
+# Phase 3c: the log list, the query API and the statistics. The tests that fill the database through a fetch need
+# phase 4; what they check is compared with the Python backend on a database of its own by scripts/logs-differential.py.
+test_logs.py::test_an_empty_list
+test_logs.py::test_paging_limits
+test_logs.py::test_an_invalid_cursor_is_refused
+test_logs.py::test_a_too_long_cursor_is_refused
+test_logs.py::test_an_invalid_date_is_refused
+test_logs.py::test_the_iflow_list_of_an_empty_database
+test_logs.py::test_an_entry_id_must_be_a_number
+test_query.py::test_the_schema_describes_the_api_and_lists_the_tenants
+test_query.py::test_an_invalid_date_in_a_query_is_refused
+test_query.py::test_an_inverted_range_in_a_query_is_refused
+test_query.py::test_a_limit_that_is_not_a_number_is_refused
+test_query.py::test_the_statistics_of_an_empty_database

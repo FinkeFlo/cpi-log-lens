@@ -92,3 +92,34 @@ pub(crate) async fn send_raw(
     let bytes = response.into_body().collect().await.unwrap().to_bytes();
     (status, String::from_utf8_lossy(&bytes).into_owned())
 }
+
+/// One log entry for the tests: `(tenant, timestamp, level, iflow, logger, message)`.
+pub(crate) type Seed<'a> = (&'a str, &'a str, &'a str, Option<&'a str>, &'a str, &'a str);
+
+/// Inserts entries in the order given (so their ids rise in that order).
+pub(crate) async fn seed_logs(
+    db: &crate::db::Database,
+    entries: Vec<(String, String, String, Option<String>, String, String)>,
+) {
+    db.write(move |conn| {
+        let mut insert = conn.prepare(
+            "INSERT INTO logs (tenant, log_type, filename, timestamp, level, logger, iflow, message, raw_line) \
+             VALUES (?, 'trace', 'f.log', CAST(? AS TIMESTAMP), ?, ?, ?, ?, 'raw')",
+        )?;
+        for (tenant, timestamp, level, iflow, logger, message) in &entries {
+            insert.execute(duckdb::params![tenant, timestamp, level, logger, iflow, message])?;
+        }
+        Ok(())
+    })
+    .await
+    .unwrap();
+}
+
+pub(crate) fn owned(seeds: &[Seed<'_>]) -> Vec<(String, String, String, Option<String>, String, String)> {
+    seeds
+        .iter()
+        .map(|(t, ts, l, i, lg, m)| {
+            ((*t).into(), (*ts).into(), (*l).into(), i.map(Into::into), (*lg).into(), (*m).into())
+        })
+        .collect()
+}

@@ -95,10 +95,12 @@ pub async fn load_from_file(db: &Database, settings: &Settings) -> Result<(), Db
 
 /// Deletes a tenant and removes it from schedules. `purge` also deletes its log entries, import bookkeeping,
 /// unparsed lines and downloaded log files.
-pub async fn delete(db: &Database, settings: &Settings, id: &str, purge: bool) -> Result<Deleted, DbError> {
+pub async fn delete(state: &crate::AppState, id: &str, purge: bool) -> Result<Deleted, DbError> {
+    let (db, settings) = (&state.db, &state.settings);
     let owned = id.to_owned();
     let deleted = db.write(move |conn| tenants::delete(conn, &owned, purge)).await?;
     if purge {
+        state.stats.invalidate();
         remove_downloads(&settings.logs_dir, id).await;
     }
     tracing::info!(
@@ -254,12 +256,12 @@ mod tests {
             std::fs::create_dir_all(logs.join(tenant)).unwrap();
             std::fs::write(logs.join(tenant).join("trace.log"), "x").unwrap();
         }
-        delete(&state.db, &state.settings, "acme", false).await.unwrap();
+        delete(&state, "acme", false).await.unwrap();
         assert!(logs.join("acme/trace.log").exists(), "without purge the files stay");
-        delete(&state.db, &state.settings, "acme", true).await.unwrap();
+        delete(&state, "acme", true).await.unwrap();
         assert!(!logs.join("acme").exists());
         assert!(logs.join("other/trace.log").exists());
-        delete(&state.db, &state.settings, "ghost", true).await.unwrap(); // no directory: nothing to do
+        delete(&state, "ghost", true).await.unwrap(); // no directory: nothing to do
         state.db.close(Duration::from_secs(1)).await;
     }
 
@@ -272,14 +274,14 @@ mod tests {
         std::fs::write(outside.join("keep.txt"), "x").unwrap();
         std::fs::write(state.settings.logs_dir.join("a-file"), "x").unwrap();
         for id in ["..", "../outside", "a/../../outside", "a-file", "."] {
-            delete(&state.db, &state.settings, id, true).await.unwrap();
+            delete(&state, id, true).await.unwrap();
         }
         assert!(outside.join("keep.txt").exists());
         assert!(state.settings.logs_dir.join("a-file").exists());
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(&outside, state.settings.logs_dir.join("linked")).unwrap();
-            delete(&state.db, &state.settings, "linked", true).await.unwrap();
+            delete(&state, "linked", true).await.unwrap();
             assert!(outside.join("keep.txt").exists(), "a link to a directory elsewhere is not followed");
         }
         state.db.close(Duration::from_secs(1)).await;

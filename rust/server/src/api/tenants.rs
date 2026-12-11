@@ -68,7 +68,7 @@ async fn remove(
         let id = tenant_id.clone();
         state.db.read(move |conn| repo::get(conn, &id)).await?.ok_or_else(not_found)?;
     }
-    let deleted = service::delete(&state.db, &state.settings, &tenant_id, purge).await?;
+    let deleted = service::delete(&state, &tenant_id, purge).await?;
     Ok(Json(json!({
         "ok": true,
         "deleted_entries": deleted.entries,

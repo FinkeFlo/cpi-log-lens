@@ -8,6 +8,7 @@ pub mod error;
 pub mod health;
 pub mod logging;
 pub mod middleware;
+pub mod moment;
 pub mod repo;
 pub mod schemas;
 pub mod services;
@@ -35,6 +36,7 @@ pub struct AppState {
     pub settings: Arc<Settings>,
     pub lag: Arc<LoopLag>,
     pub db: db::Database,
+    pub stats: Arc<services::stats::StatsCache>,
 }
 
 /// Why the app could not start.
@@ -72,7 +74,7 @@ impl AppState {
         .await
         .map_err(|e| StartError::Task(e.to_string()))??;
         services::tenants::load_from_file(&db, &settings).await?;
-        Ok(Self { settings, lag: Arc::new(LoopLag::default()), db })
+        Ok(Self { settings, lag: Arc::new(LoopLag::default()), db, stats: Arc::default() })
     }
 }
 
