@@ -9,6 +9,7 @@ pub mod health;
 pub mod logging;
 pub mod middleware;
 pub mod moment;
+pub mod parsing;
 pub mod repo;
 pub mod schemas;
 pub mod services;

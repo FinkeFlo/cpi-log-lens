@@ -2,6 +2,7 @@
 //! caller decides whether it is the writer or a reader.
 
 pub mod fetch_runs;
+pub mod file_imports;
 pub mod logs;
 pub mod settings;
 pub mod tenants;

@@ -534,6 +534,7 @@ version = "0.0.0"
 dependencies = [
  "axum",
  "duckdb",
+ "flate2",
  "fs4",
  "http-body-util",
  "json5",
