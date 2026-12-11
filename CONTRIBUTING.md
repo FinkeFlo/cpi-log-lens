@@ -42,6 +42,11 @@ uv run pytest --cov      # tests; fails below the 95 % coverage gate or when one
 migration runs once, in its own transaction, recorded in `schema_version`. Never edit a migration
 that has been released; add a new one.
 
+The HTTP API also has black-box **contract tests** in `contract/` (`cd contract && uv run --locked pytest`, about
+a minute and a half). They start the server as a real process and talk plain HTTP to it, so they describe what
+the API promises independently of how it is implemented. A change to an endpoint, a field, a filter or an error
+gets a contract test as well; see `contract/README.md`.
+
 Tests live in `backend/tests/`. `uv run pytest -m perf` runs the scale tests (`tests/test_scale.py`, 1 million
 entries, about 5 s): importing a 150 MB file with a small DuckDB memory limit must not grow the process by anything
 like the file size, and the common queries must stay fast. CI runs them; the normal run skips them. Each test gets a fresh DuckDB file and a started app, called through
