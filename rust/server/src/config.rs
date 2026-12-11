@@ -69,6 +69,14 @@ pub struct Settings {
     pub app_version: String,
 }
 
+/// Settings from a list of variables, for tests of other modules.
+#[cfg(test)]
+pub(crate) fn settings_for_tests(pairs: &[(&str, &str)]) -> Settings {
+    let map: std::collections::HashMap<String, String> =
+        pairs.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
+    Settings::from_lookup(|name| map.get(name).cloned()).expect("valid test settings")
+}
+
 /// All invalid variables, one per line, each starting with the variable's name.
 #[derive(Debug, thiserror::Error)]
 #[error("invalid configuration:\n{}", .problems.iter().map(|p| format!("  {p}")).collect::<Vec<_>>().join("\n"))]

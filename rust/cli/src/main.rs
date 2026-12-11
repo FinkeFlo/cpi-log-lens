@@ -57,7 +57,7 @@ async fn serve(host: &str, port: u16) -> Result<(), String> {
         .parse()
         .map_err(|e| format!("invalid address {host}:{port}: {e}"))?;
     let listener = TcpListener::bind(addr).await.map_err(|e| format!("cannot listen on {addr}: {e}"))?;
-    cpi_log_lens_server::serve(listener, settings, stop_signal()).await.map_err(|e| format!("server error: {e}"))
+    cpi_log_lens_server::serve(listener, settings, stop_signal()).await.map_err(|e| e.to_string())
 }
 
 #[tokio::main]

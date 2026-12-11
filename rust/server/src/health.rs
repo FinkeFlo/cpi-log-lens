@@ -3,6 +3,8 @@
 use crate::AppState;
 use axum::Json;
 use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -43,9 +45,16 @@ pub async fn healthz(State(state): State<AppState>) -> Json<Value> {
     Json(json!({ "ok": true, "version": state.settings.app_version, "loop_lag_s": lag }))
 }
 
-/// Readiness. Phase 3 adds the database check (`SELECT 1` within 2 s, else 503) and phase 4 the state of the fetch job.
-pub async fn readyz() -> Json<Value> {
-    Json(json!({ "ok": true, "fetch_job": "idle" }))
+/// Readiness: the database answers a trivial query within 2 s. Phase 4 adds the state of the fetch job.
+pub async fn readyz(State(state): State<AppState>) -> Response {
+    let probe = state.db.read(|conn| conn.query_row("SELECT 1", [], |row| row.get::<_, i64>(0)));
+    let failure = match tokio::time::timeout(Duration::from_secs(2), probe).await {
+        Ok(Ok(_)) => return Json(json!({ "ok": true, "fetch_job": "idle" })).into_response(),
+        Ok(Err(e)) => e.kind(),
+        Err(_) => "TimeoutError",
+    };
+    let body = json!({ "ok": false, "detail": format!("database not ready ({failure})") });
+    (StatusCode::SERVICE_UNAVAILABLE, Json(body)).into_response()
 }
 
 #[cfg(test)]
