@@ -30,12 +30,15 @@ jobs:
           backend/.venv/bin/python spike/py/baseline.py /tmp/spike-data | tee /tmp/baseline.txt
       - name: Empty database made by the Python app
         run: backend/.venv/bin/python spike/py/empty.py /tmp/spike-data/emptydb
-      - name: Build (cold, no cache)
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: spike/rust
+      - name: Build (with rust-cache)
         working-directory: spike/rust
         run: |
           start=$SECONDS
           cargo build --release --locked --bins
-          echo "cold build: $((SECONDS - start)) s" | tee /tmp/build.txt
+          echo "build with rust-cache: $((SECONDS - start)) s" | tee /tmp/build.txt
       - name: Open, import and query with the Rust crate
         working-directory: spike/rust
         run: |
@@ -78,12 +81,15 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - name: Build (cold, no cache)
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: spike/rust
+      - name: Build (with rust-cache)
         shell: bash
         working-directory: spike/rust
         run: |
           rustc --version
           start=$SECONDS
           cargo build --release --locked --bins
-          echo "cold build on ${{ matrix.os }}: $((SECONDS - start)) s"
+          echo "build with rust-cache on ${{ matrix.os }}: $((SECONDS - start)) s"
           ls -la target/release/ | grep -E "dbspike|headless" | grep -v "\.d$"
