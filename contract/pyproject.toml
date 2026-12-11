@@ -9,7 +9,7 @@ dependencies = [
     "pytest==9.2.0",
     "pytest-timeout==2.4.0",
     # The mock CPI server the tests start for regular (non-demo) tenants.
-    "starlette==1.7.0",
+    "starlette==1.10.0",
     "uvicorn==0.56.0",
 ]
 
