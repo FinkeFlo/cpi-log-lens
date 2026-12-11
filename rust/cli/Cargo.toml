@@ -1,0 +1,17 @@
+[package]
+name = "cpi-log-lens"
+description = "CPI Log Lens: the headless server (Docker, scripts)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpi-log-lens-server = { path = "../server" }
+clap.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

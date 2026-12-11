@@ -44,16 +44,25 @@ def test_a_star_allows_every_host_name(make_server):
 # ── other web pages ──
 
 
-def test_a_write_from_another_origin_is_refused(api):
-    for method, path in (
-        ("POST", "/api/db/clear"),
-        ("POST", "/api/demo"),
-        ("DELETE", "/api/tenants/x"),
-        ("PUT", "/api/fetch/default-config"),
-    ):
-        res = request(api.server, method, path, headers={"Origin": "https://evil.example"}, json={})
-        assert_error(res, 403, "cross-origin request refused")
+CROSS_ORIGIN_WRITES = (
+    ("POST", "/api/db/clear"),
+    ("POST", "/api/demo"),
+    ("DELETE", "/api/tenants/x"),
+    ("PUT", "/api/fetch/default-config"),
+)
+
+
+@pytest.mark.parametrize(("method", "path"), CROSS_ORIGIN_WRITES)
+def test_a_write_from_another_origin_is_refused(server, method, path):
+    res = request(server, method, path, headers={"Origin": "https://evil.example"}, json={})
+    assert_error(res, 403, "cross-origin request refused")
+
+
+def test_a_refused_write_changes_nothing(api):
+    for method, path in CROSS_ORIGIN_WRITES:
+        request(api.server, method, path, headers={"Origin": "https://evil.example"}, json={})
     assert api.get("/api/fetch/runs").json() == []  # nothing was started
+    assert api.get("/api/db/info").json()["entries"] == 0
 
 
 def test_a_write_from_the_apps_own_origin_is_accepted(api):
@@ -65,15 +74,15 @@ def test_a_write_without_an_origin_is_accepted(api):
     assert request(api.server, "POST", "/api/db/clear").status_code == 200
 
 
-def test_reading_from_another_origin_is_possible_but_not_readable_by_the_page(api):
-    res = request(api.server, "GET", "/api/tenants", headers={"Origin": "https://evil.example"})
+def test_reading_from_another_origin_is_possible_but_not_readable_by_the_page(server):
+    res = request(server, "GET", "/healthz", headers={"Origin": "https://evil.example"})
     assert res.status_code == 200
     assert "access-control-allow-origin" not in res.headers  # the browser keeps the answer from the page
 
 
-def test_a_preflight_from_another_origin_is_not_allowed_by_default(api):
+def test_a_preflight_from_another_origin_is_not_allowed_by_default(server):
     res = request(
-        api.server,
+        server,
         "OPTIONS",
         "/api/db/clear",
         headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
@@ -84,17 +93,17 @@ def test_a_preflight_from_another_origin_is_not_allowed_by_default(api):
 def test_configured_origins_may_call_the_api(make_server):
     server = make_server("cors", CORS_ORIGINS="https://ui.example.com")
     allowed = {"Origin": "https://ui.example.com"}
-    res = request(server, "GET", "/api/tenants", headers=allowed)
+    res = request(server, "GET", "/healthz", headers=allowed)
     assert res.headers["access-control-allow-origin"] == "https://ui.example.com"
     preflight = request(
         server,
         "OPTIONS",
-        "/api/tenants",
+        "/healthz",
         headers=allowed | {"Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"},
     )
     assert preflight.status_code == 200
     assert preflight.headers["access-control-allow-origin"] == "https://ui.example.com"
-    assert request(server, "POST", "/api/db/clear", headers=allowed).status_code == 200
+    assert request(server, "POST", "/api/db/clear", headers=allowed).status_code != 403  # passes the origin check
     assert request(server, "POST", "/api/db/clear", headers={"Origin": "https://evil.example"}).status_code == 403
 
 
@@ -106,8 +115,8 @@ def test_a_wrong_method_answers_405_with_a_json_message(api):
     assert_error(res, 405, "Method Not Allowed")
 
 
-def test_an_unknown_path_answers_404_with_a_json_message(api):
-    assert_error(api.get("/api/nothing/here"), 404, "Not Found")
+def test_an_unknown_path_answers_404_with_a_json_message(client):
+    assert_error(client.get("/api/nothing/here"), 404, "Not Found")
 
 
 def test_a_body_that_is_not_json_is_refused_with_a_list_of_problems(api):

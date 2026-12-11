@@ -47,6 +47,10 @@ a minute and a half). They start the server as a real process and talk plain HTT
 the API promises independently of how it is implemented. A change to an endpoint, a field, a filter or an error
 gets a contract test as well; see `contract/README.md`.
 
+The Rust implementation that will replace the Python backend (plan:
+`docs/superpowers/specs/2026-12-10-desktop-app-design.md`) lives in `rust/`; see `rust/README.md` for its checks.
+Until phase 6 of that plan the Python backend stays the reference: the contract tests decide what is right.
+
 Tests live in `backend/tests/`. `uv run pytest -m perf` runs the scale tests (`tests/test_scale.py`, 1 million
 entries, about 5 s): importing a 150 MB file with a small DuckDB memory limit must not grow the process by anything
 like the file size, and the common queries must stay fast. CI runs them; the normal run skips them. Each test gets a fresh DuckDB file and a started app, called through
