@@ -1,0 +1,89 @@
+# THROWAWAY: measurements for the Rust feasibility spike (docs/superpowers/specs/2026-12-10-desktop-app-design.md,
+# phase 1). Lives only on the branch spike/rust-feasibility and is never merged.
+name: spike-rust
+
+on:
+  push:
+    branches: [spike/rust-feasibility]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Machine
+        run: |
+          nproc; free -m | head -2; rustc --version; cargo --version; uv --version
+      - name: Python backend (for the baseline and the database files)
+        working-directory: backend
+        run: uv sync --locked
+      - name: Python baseline, 1M rows (writes data/python.duckdb and data/large.log)
+        run: |
+          mkdir -p /tmp/spike-data
+          backend/.venv/bin/python spike/py/baseline.py /tmp/spike-data | tee /tmp/baseline.txt
+      - name: Empty database made by the Python app
+        run: backend/.venv/bin/python spike/py/empty.py /tmp/spike-data/emptydb
+      - name: Build (cold, no cache)
+        working-directory: spike/rust
+        run: |
+          start=$SECONDS
+          cargo build --release --locked --bins
+          echo "cold build: $((SECONDS - start)) s" | tee /tmp/build.txt
+      - name: Open, import and query with the Rust crate
+        working-directory: spike/rust
+        run: |
+          B=target/release; D=/tmp/spike-data
+          cp $D/python.duckdb $D/python-copy.duckdb
+          echo "== open a database made by Python"; $B/dbspike open $D/python-copy.duckdb
+          echo "== import 1M rows"; $B/dbspike import $D/emptydb/empty.duckdb $D/rust.duckdb $D/large.log
+          echo "== queries on the Rust database"; $B/dbspike bench $D/rust.duckdb
+          echo "== queries on the Python database"; $B/dbspike bench $D/python-copy.duckdb
+      - name: Both importers stored the same rows (and Python opens the Rust file)
+        run: backend/.venv/bin/python spike/py/compare.py /tmp/spike-data/python-copy.duckdb /tmp/spike-data/rust.duckdb
+      - name: Serve the frontend and a query with axum
+        working-directory: spike/rust
+        run: |
+          cp /tmp/spike-data/rust.duckdb /tmp/spike-data/serve.duckdb
+          target/release/headless /tmp/spike-data/serve.duckdb ../../frontend 47831 &
+          sleep 2
+          for p in /healthz / /js/api.js "/api/stats" "/api/logs?grep=needle"; do
+            curl -s -o /dev/null -w "$p %{http_code} %{content_type} %{size_download}B\n" "http://127.0.0.1:47831$p"
+          done
+          kill %1
+      - name: Sizes
+        working-directory: spike/rust
+        run: |
+          for f in dbspike headless; do
+            cp target/release/$f /tmp/$f; strip /tmp/$f
+            echo "$f: $(stat -c %s target/release/$f) bytes, stripped $(stat -c %s /tmp/$f) bytes"
+          done
+          ls -la /tmp/spike-data/*.duckdb
+      - name: Summary
+        run: |
+          { echo '### Rust spike, Linux'; echo '```'; cat /tmp/baseline.txt /tmp/build.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  build-only:
+    # Cold build time and binary size of the bundled DuckDB where the desktop app has to be built.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build (cold, no cache)
+        shell: bash
+        working-directory: spike/rust
+        run: |
+          rustc --version
+          start=$SECONDS
+          cargo build --release --locked --bins
+          echo "cold build on ${{ matrix.os }}: $((SECONDS - start)) s"
+          ls -la target/release/ | grep -E "dbspike|headless" | grep -v "\.d$"

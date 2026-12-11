@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>spike test</title>
+<body style="font:16px system-ui;padding:2rem">
+<h1>Web view checks</h1><pre id="out">running…</pre>
+<button id="copy">Copy (user gesture)</button>
+<script>
+const out = {};
+(async () => {
+  out.userAgent = navigator.userAgent;
+  out.origin = location.origin;
+  out.secureContext = window.isSecureContext;
+  const seen = localStorage.getItem('spike-key');
+  out.localStorageBefore = seen;                 // set by an earlier run: null on the first, a value afterwards
+  localStorage.setItem('spike-key', 'run-' + Date.now());
+  out.localStorageAfter = localStorage.getItem('spike-key');
+  out.clipboardApi = !!(navigator.clipboard && navigator.clipboard.writeText);
+  try { await navigator.clipboard.writeText('spike-copy-' + Date.now()); out.clipboardWrite = 'ok'; }
+  catch (e) { out.clipboardWrite = 'failed: ' + e.name; }
+  try { out.execCommandCopy = (() => { const t = document.createElement('textarea'); t.value = 'x'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; })(); }
+  catch (e) { out.execCommandCopy = 'failed: ' + e.name; }
+  out.fetchApi = await fetch('/api/stats').then(r => r.json()).catch(e => 'failed: ' + e);
+  out.sse = 'n/a';
+  try {
+    out.sse = await new Promise((res) => { const es = new EventSource('/spike/sse'); es.onmessage = (m) => { es.close(); res(m.data); }; es.onerror = () => { es.close(); res('error'); }; setTimeout(() => res('timeout'), 3000); });
+  } catch (e) { out.sse = 'failed: ' + e; }
+  document.getElementById('out').textContent = JSON.stringify(out, null, 2);
+  await fetch('/spike/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(out) });
+})();
+document.getElementById('copy').onclick = async () => {
+  const r = { gesture: true };
+  try { await navigator.clipboard.writeText('clicked-' + Date.now()); r.clipboardWrite = 'ok'; } catch (e) { r.clipboardWrite = 'failed: ' + e.name; }
+  try { const t = document.createElement('textarea'); t.value = 'fallback-' + Date.now(); document.body.appendChild(t); t.select(); r.execCommandCopy = document.execCommand('copy'); t.remove(); } catch (e) { r.execCommandCopy = 'failed: ' + e.name; }
+  await fetch('/spike/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(r) });
+};
+</script>
