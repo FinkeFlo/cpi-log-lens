@@ -236,14 +236,28 @@ mod tests {
 
     #[tokio::test]
     async fn a_backup_is_refused_while_a_fetch_runs() {
+        use crate::cpi::fake::FakeCpi;
+        use crate::repo::tenants::{self, Details};
+        use crate::schemas::DefaultFetchConfig;
         let (_env, app, state) = seeded(&[]).await;
-        state.fetch.set_running(true);
+        let fake = FakeCpi::with_sample().await.unwrap();
+        fake.set_download_delay(std::time::Duration::from_secs(30));
+        let details = Details {
+            name: "T".into(),
+            api_url: fake.url().into(),
+            oauth_url: fake.oauth_url(),
+            client_id: "c".into(),
+            client_secret: "s".into(),
+        };
+        state.db.write(move |conn| tenants::upsert(conn, "t", &details)).await.unwrap();
+        let params = DefaultFetchConfig { tenants: vec!["t".into()], log_types: vec!["trace".into()], hours: 0 };
+        state.fetch.start(params, "manual").await.unwrap();
         let (status, answer) = send(&app, "POST", "/api/db/backup", None).await;
         assert_eq!(
             (status, answer),
             (StatusCode::CONFLICT, json!({"detail": "A fetch is running; start the backup when it has finished."}))
         );
-        state.fetch.set_running(false);
+        state.fetch.shutdown().await;
         assert_eq!(send(&app, "POST", "/api/db/backup", None).await.0, StatusCode::CREATED);
     }
 

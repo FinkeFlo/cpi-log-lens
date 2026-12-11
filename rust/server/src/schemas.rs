@@ -179,6 +179,18 @@ impl Model for LogsQuery {
     }
 }
 
+/// The query string of `GET /api/fetch/runs`: how many runs to list.
+#[derive(Debug, Clone, Copy)]
+pub struct RunsQuery {
+    pub limit: i64,
+}
+
+impl Model for RunsQuery {
+    fn parse(fields: &mut Fields<'_>) -> Option<Self> {
+        Some(Self { limit: fields.integer("limit", 20, 1, 200)? })
+    }
+}
+
 /// The body of `POST /api/db/cleanup`: delete entries older than this many days, optionally of one tenant.
 #[derive(Debug, Clone)]
 pub struct CleanupRequest {

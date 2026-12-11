@@ -2,78 +2,59 @@
 # One test id prefix per line. Each phase of docs/superpowers/specs/2026-12-10-desktop-app-design.md adds what
 # it implements; phase 6 (parity gate) deletes this file, so the whole suite has to pass.
 #
-# Phase 2: configuration, logging, health, static files, error shape, host/origin guards.
-# Phase 3: the database (created at the first start, checkpointed at a clean stop), then the repositories.
+# Phases 2 to 4c: configuration, logging, health, static files, error shape, host/origin guards, the database,
+# tenants, the seed file, the log list, the query API, the statistics, the database administration, the import and
+# the fetch (with the demo tenant, SSE and the run history). Whole files are listed as long as everything in them
+# passes.
 
-test_health.py::test_healthz_answers_without_the_database
-test_health.py::test_readyz_reports_the_state_of_the_fetch_job
-test_health.py::test_the_ui_is_served_from_the_root
-test_health.py::test_static_scripts_are_not_cached
-test_health.py::test_unknown_api_paths_answer_404
+test_config.py
+test_fetch.py
+test_health.py
+test_import.py
+test_logs.py
+test_query.py
+test_security.py
 
-test_config.py::test_an_invalid_value_stops_the_start_and_names_the_variable
-test_config.py::test_an_empty_value_counts_as_unset
-test_config.py::test_values_are_read_case_insensitively_where_they_are_names
-test_config.py::test_logs_can_be_written_as_json_lines
-test_config.py::test_logs_are_text_by_default_and_the_level_filters
+# Missing: the connection tests of tenants (phase 4d) and the schedules (phase 5; they also keep the tests of
+# restarts, retention and the cleanup of schedules out). The tests below pass already.
 
-test_security.py::test_a_request_for_another_host_name_is_refused
-test_security.py::test_the_local_host_names_are_accepted
-test_security.py::test_the_api_is_not_reachable_through_another_host_name
-test_security.py::test_more_host_names_can_be_allowed
-test_security.py::test_a_star_allows_every_host_name
-test_security.py::test_a_write_from_another_origin_is_refused
-test_security.py::test_reading_from_another_origin_is_possible_but_not_readable_by_the_page
-test_security.py::test_a_preflight_from_another_origin_is_not_allowed_by_default
-test_security.py::test_configured_origins_may_call_the_api
-test_security.py::test_an_unknown_path_answers_404_with_a_json_message
-test_security.py::test_files_outside_the_ui_directory_are_not_served
-test_security.py::test_the_ui_files_are_served_with_their_types
+test_admin.py::test_a_backup_is_refused_while_a_fetch_runs
+test_admin.py::test_a_backup_is_written_to_the_backup_directory
+test_admin.py::test_a_cleanup_can_be_limited_to_a_tenant
+test_admin.py::test_a_cleanup_does_not_make_files_import_again
+test_admin.py::test_a_cleanup_needs_an_age
+test_admin.py::test_after_clearing_the_files_are_imported_again
+test_admin.py::test_backups_are_listed_newest_first
+test_admin.py::test_clearing_an_empty_database_is_fine
+test_admin.py::test_old_entries_can_be_deleted
+test_admin.py::test_the_age_decides_what_is_deleted
+test_admin.py::test_the_age_of_a_cleanup_must_be_between_1_and_36500_days
+test_admin.py::test_the_database_info
+test_admin.py::test_the_statistics_follow_a_cleanup
 
-test_lifecycle.py::test_the_database_and_log_directory_are_created_at_the_first_start
+test_lifecycle.py::test_a_graceful_stop_checkpoints_the_database
+test_lifecycle.py::test_a_killed_server_recovers_and_marks_the_run_interrupted
+test_lifecycle.py::test_a_restart_forgets_the_last_job_but_keeps_its_history
 test_lifecycle.py::test_an_idle_server_stops_cleanly_and_starts_again
+test_lifecycle.py::test_stopping_during_a_fetch_records_the_run_as_interrupted
+test_lifecycle.py::test_the_database_and_log_directory_are_created_at_the_first_start
+test_lifecycle.py::test_without_retention_nothing_is_deleted_on_its_own
 
-# Phase 3b: tenants (create, list, update, delete), the seed file and the default of the fetch form.
-# What needs fetching, the mock CPI, schedules or the database endpoints joins in the phase that builds those.
 test_tenants.py::test_a_created_tenant_is_listed_with_a_masked_secret
-test_tenants.py::test_tenants_are_listed_by_id
-test_tenants.py::test_creating_a_tenant_with_an_existing_id_replaces_it
-test_tenants.py::test_a_secret_is_required_to_create_a_tenant
-test_tenants.py::test_invalid_tenant_details_are_refused
 test_tenants.py::test_a_missing_field_is_refused
-test_tenants.py::test_a_tenant_id_may_use_digits_dashes_and_underscores
-test_tenants.py::test_updating_an_unknown_tenant_answers_404
+test_tenants.py::test_a_secret_is_required_to_create_a_tenant
 test_tenants.py::test_a_tenant_can_be_updated
+test_tenants.py::test_a_tenant_id_may_use_digits_dashes_and_underscores
+test_tenants.py::test_a_tenant_is_imported_with_the_cpi_log_format
+test_tenants.py::test_creating_a_tenant_with_an_existing_id_replaces_it
+test_tenants.py::test_data_of_a_tenant_deleted_earlier_can_still_be_purged
+test_tenants.py::test_deleting_a_tenant_keeps_its_entries_and_bookkeeping
+test_tenants.py::test_deleting_a_tenant_without_data
+test_tenants.py::test_deleting_an_unknown_tenant_answers_404
+test_tenants.py::test_invalid_tenant_details_are_refused
+test_tenants.py::test_purging_a_tenant_deletes_its_entries_bookkeeping_and_files
+test_tenants.py::test_purging_removes_only_that_tenants_entries
+test_tenants.py::test_tenants_are_listed_by_id
 test_tenants.py::test_the_tenant_in_the_path_is_the_one_updated
 test_tenants.py::test_update_validates_like_create
-test_tenants.py::test_deleting_an_unknown_tenant_answers_404
-test_tenants.py::test_deleting_a_tenant_without_data
-test_config.py::test_tenants_are_seeded_from_the_file
-test_config.py::test_in_create_mode_the_file_does_not_overwrite_changes_made_in_the_ui
-test_config.py::test_in_sync_mode_the_file_overwrites_stored_tenants
-test_config.py::test_a_broken_seed_file_does_not_stop_the_server
-test_config.py::test_a_seed_path_that_is_a_directory_is_ignored
-test_config.py::test_the_fetch_form_default_can_be_saved_and_read
-test_config.py::test_the_fetch_form_default_has_defaults_of_its_own
-test_config.py::test_an_invalid_fetch_form_default_is_refused
-
-# Phase 3c: the log list, the query API and the statistics. The tests that fill the database through a fetch need
-# phase 4; what they check is compared with the Python backend on a database of its own by scripts/logs-differential.py.
-test_logs.py::test_an_empty_list
-test_logs.py::test_paging_limits
-test_logs.py::test_an_invalid_cursor_is_refused
-test_logs.py::test_a_too_long_cursor_is_refused
-test_logs.py::test_an_invalid_date_is_refused
-test_logs.py::test_the_iflow_list_of_an_empty_database
-test_logs.py::test_an_entry_id_must_be_a_number
-test_query.py::test_the_schema_describes_the_api_and_lists_the_tenants
-test_query.py::test_an_invalid_date_in_a_query_is_refused
-test_query.py::test_an_inverted_range_in_a_query_is_refused
-test_query.py::test_a_limit_that_is_not_a_number_is_refused
-test_query.py::test_the_statistics_of_an_empty_database
-
-# Phase 3d: database administration. The tests that put entries in through a fetch follow with phase 4; what they
-# check is compared with the Python backend by scripts/logs-differential.py.
-test_admin.py::test_clearing_an_empty_database_is_fine
-test_admin.py::test_the_age_of_a_cleanup_must_be_between_1_and_36500_days
-test_admin.py::test_a_cleanup_needs_an_age
+test_tenants.py::test_updating_an_unknown_tenant_answers_404

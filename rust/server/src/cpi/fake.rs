@@ -86,6 +86,9 @@ struct FakeState {
     requests: Vec<String>,
     /// The `Authorization` header of every API call.
     api_authorization: Vec<String>,
+    /// Downloads waiting or being served right now, and the most there were at once.
+    downloads_now: usize,
+    downloads_peak: usize,
 }
 
 type Shared = Arc<Mutex<FakeState>>;
@@ -120,6 +123,8 @@ impl FakeCpi {
             download_delay: Duration::ZERO,
             requests: Vec::new(),
             api_authorization: Vec::new(),
+            downloads_now: 0,
+            downloads_peak: 0,
         }));
         let app = Router::new()
             .route("/oauth/token", post(token))
@@ -193,6 +198,11 @@ impl FakeCpi {
     pub fn api_authorization(&self) -> Vec<String> {
         locked(&self.state).api_authorization.clone()
     }
+
+    /// The most downloads that were under way at the same moment.
+    pub fn most_parallel_downloads(&self) -> usize {
+        locked(&self.state).downloads_peak
+    }
 }
 
 fn answer(status: u16) -> Response {
@@ -231,10 +241,13 @@ async fn odata(
     let delay = {
         let mut state = locked(&state);
         state.requests.push(format!("download {name}"));
+        state.downloads_now += 1;
+        state.downloads_peak = state.downloads_peak.max(state.downloads_now);
         state.download_delay
     };
     tokio::time::sleep(delay).await;
     let mut state = locked(&state);
+    state.downloads_now -= 1;
     match state.download_status.get_mut(&name).and_then(VecDeque::pop_front) {
         Some(status) if status != 200 => return answer(status),
         _ => {}

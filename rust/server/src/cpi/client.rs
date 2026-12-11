@@ -69,6 +69,9 @@ pub struct ClientOptions {
     pub retries: u32,
     /// The wait before the second attempt; it doubles for each further one (2 s, 4 s, 8 s).
     pub retry_backoff: Duration,
+    /// Whether the proxy settings of the system apply. Only the demo's own server on the loopback interface
+    /// switches it off: a proxy has no business there.
+    pub proxy: bool,
 }
 
 impl Default for ClientOptions {
@@ -78,6 +81,7 @@ impl Default for ClientOptions {
             read_timeout: Duration::from_secs(180),
             retries: 3,
             retry_backoff: Duration::from_secs(2),
+            proxy: true,
         }
     }
 }
@@ -106,13 +110,13 @@ impl fmt::Debug for CpiClient {
 }
 
 fn build_http(options: &ClientOptions, redirect: Policy) -> Result<Client, CpiError> {
-    Client::builder()
+    let builder = Client::builder()
         .connect_timeout(options.connect_timeout)
         .read_timeout(options.read_timeout)
         .redirect(redirect)
-        .pool_max_idle_per_host(20)
-        .build()
-        .map_err(|e| CpiError::Internal(format!("HTTP client: {e}")))
+        .pool_max_idle_per_host(20);
+    let builder = if options.proxy { builder } else { builder.no_proxy() };
+    builder.build().map_err(|e| CpiError::Internal(format!("HTTP client: {e}")))
 }
 
 /// What went wrong in a request, as the error the rest of the app knows. The URL is dropped from the text: it may

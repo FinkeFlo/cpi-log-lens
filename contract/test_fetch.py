@@ -60,6 +60,19 @@ def test_the_demo_creates_a_demo_tenant(api):
     assert tenant["client_secret"] == "••••••••"
 
 
+def test_the_demo_does_not_use_the_proxy_of_the_system(make_server):
+    # A system proxy must not get in the way of the built-in sample: nothing may leave the machine for it.
+    dead = "http://127.0.0.1:9"
+    server = make_server("demo-proxy", HTTP_PROXY=dead, HTTPS_PROXY=dead, ALL_PROXY=dead, http_proxy=dead, https_proxy=dead)
+    with httpx.Client(base_url=server.url, timeout=60) as client:
+        assert client.post("/api/demo").status_code == 200
+        deadline = time.monotonic() + 30
+        while (status := client.get("/api/fetch/status").json())["status"] == "running":
+            assert time.monotonic() < deadline, status
+            time.sleep(0.05)
+        assert (status["status"], status["imported"], status["errors"]) == ("done", 1803, 0)
+
+
 def test_running_the_demo_again_imports_nothing_new(api):
     api.post("/api/demo")
     api.wait_job()
@@ -411,7 +424,9 @@ def test_the_event_stream_follows_a_running_job_to_its_end(api, cpi):
     assert body[0]["type"] == "snapshot"
     assert body[0]["status"] == "running"
     kinds = [e["type"] for e in body]
-    assert "files_found" in kinds and "progress" in kinds
+    # The file list may have been announced before the reader attached; then the snapshot already carries it.
+    assert "files_found" in kinds or body[0]["files_total"] == 1
+    assert "progress" in kinds  # the download takes 0.5 s, so this one comes after the reader is attached
     final = body[-1]
     assert final["type"] == "done"
     assert (final["imported"], final["warnings"], final["errors"]) == (5, 0, 0)
