@@ -26,7 +26,7 @@ expect_used = "warn"
 
 [workspace.dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync", "fs", "io-util"] }
 tower = { version = "0.5", default-features = false, features = ["util"] }
 tower-http = { version = "0.6", default-features = false, features = ["fs", "cors", "catch-panic"] }
 tracing = "0.1"
@@ -42,6 +42,11 @@ time = { version = "0.3", features = ["formatting", "macros"] }
 thiserror = "2"
 # Log files come gzip-compressed (pure Rust back end).
 flate2 = "1"
+# The CPI client. rustls with the operating system's trust store (corporate proxies that re-sign HTTPS work), no
+# HTTP/2 (the CPI API speaks HTTP/1.1), the system proxy settings as httpx did.
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "system-proxy"] }
+percent-encoding = "2"
+base64 = "0.22"
 clap = { version = "4", features = ["derive"] }
 # tests
 tempfile = "3"
