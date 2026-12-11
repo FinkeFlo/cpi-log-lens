@@ -117,6 +117,18 @@ def test_a_graceful_stop_checkpoints_the_database(own):
     assert not (server.data / "cpi.duckdb.wal").exists(), "the write-ahead log was not merged into the database"
 
 
+def test_an_idle_server_stops_cleanly_and_starts_again(own):
+    server, client = own
+    client.close()
+    assert server.stop() in GRACEFUL
+    assert not (server.data / "cpi.duckdb.wal").exists(), "the write-ahead log was not merged into the database"
+    size = (server.data / "cpi.duckdb").stat().st_size
+    assert size > 0
+    server.start()  # the same files again
+    assert httpx.get(f"{server.url}/readyz", timeout=30).json()["ok"] is True
+    assert server.stop() in GRACEFUL
+
+
 # ── a stop in the middle of a fetch ──
 
 

@@ -7,10 +7,10 @@ reference until the parity gate (phase 6): the [contract tests](../contract/READ
 
 | Crate | What |
 |---|---|
-| `server` | Library with all behaviour: configuration, logging, the HTTP API, the UI files |
+| `server` | Library with all behaviour: configuration, logging, the database (writer thread, read pool, migrations, storage upgrade, backups), the HTTP API, the UI files |
 | `cli` | `cpi-log-lens serve`, the headless binary (Docker, scripts) |
 
-Not there yet (see the phases of the plan): the database (3), CPI fetching (4), scheduling (5), the Docker switch (7),
+Not there yet (see the phases of the plan): the repositories and endpoints on top of the database (3, in progress), CPI fetching (4), scheduling (5), the Docker switch (7),
 the desktop shell (8).
 
 ## Run
@@ -31,7 +31,7 @@ CI runs these (`.github/workflows/rust.yml`); run them before pushing:
 cd rust
 cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
+cargo test --locked --workspace   # the first build compiles DuckDB (a few minutes)
 cargo llvm-cov --locked --package cpi-log-lens-server --fail-under-lines 95   # needs cargo-llvm-cov
 cargo deny check                                                               # needs cargo-deny
 ```
@@ -51,4 +51,5 @@ CONTRACT_SERVER_CMD="$PWD/../rust/target/release/cpi-log-lens serve --port {port
   and error bodies. A difference needs a reason in the pull request.
 - Times are UTC. The bundled DuckDB has no ICU, so the session time zone is UTC (spike report, finding 1).
 - The `duckdb` crate is pinned exactly (`=1.10506.1` is DuckDB 1.5.6); upgrading it is a deliberate change.
+- The migrations are the Python backend's: `.sql` files are shared (`include_str!`), `.py` ones are ported to Rust. A database file made by either opens in the other (`scripts/db-roundtrip.py`, run by CI).
 - No `unwrap()` or `expect()` outside tests (clippy warns), no `unsafe` (forbidden).

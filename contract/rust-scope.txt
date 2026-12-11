@@ -3,6 +3,7 @@
 # it implements; phase 6 (parity gate) deletes this file, so the whole suite has to pass.
 #
 # Phase 2: configuration, logging, health, static files, error shape, host/origin guards.
+# Phase 3: the database (created at the first start, checkpointed at a clean stop), then the repositories.
 
 test_health.py::test_healthz_answers_without_the_database
 test_health.py::test_readyz_reports_the_state_of_the_fetch_job
@@ -28,3 +29,6 @@ test_security.py::test_configured_origins_may_call_the_api
 test_security.py::test_an_unknown_path_answers_404_with_a_json_message
 test_security.py::test_files_outside_the_ui_directory_are_not_served
 test_security.py::test_the_ui_files_are_served_with_their_types
+
+test_lifecycle.py::test_the_database_and_log_directory_are_created_at_the_first_start
+test_lifecycle.py::test_an_idle_server_stops_cleanly_and_starts_again

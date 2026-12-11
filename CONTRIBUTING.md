@@ -40,7 +40,8 @@ uv run pytest --cov      # tests; fails below the 95 % coverage gate or when one
 **Schema changes** go into a new migration file in `backend/app/migrations/` with the next number:
 `vNNNN_<what>.sql`, or `vNNNN_<what>.py` with an `upgrade(conn)` function for data changes. Each
 migration runs once, in its own transaction, recorded in `schema_version`. Never edit a migration
-that has been released; add a new one.
+that has been released; add a new one. Until the Python backend is removed, register the migration in `rust/server/src/db/migrations.rs` as
+well (a `.sql` file is shared through `include_str!`, a `.py` file is ported); a Rust test fails when the two lists differ.
 
 The HTTP API also has black-box **contract tests** in `contract/` (`cd contract && uv run --locked pytest`, about
 a minute and a half). They start the server as a real process and talk plain HTTP to it, so they describe what
