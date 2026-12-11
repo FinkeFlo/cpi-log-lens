@@ -12,6 +12,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+/// How many tenants' results are kept at once. Every `?tenant=` value is a key, including ones that name no tenant, so
+/// the map must not grow with what clients send.
+const MAX_ENTRIES: usize = 64;
+
 #[derive(Debug, Default)]
 pub struct StatsCache {
     entries: Mutex<HashMap<String, (Instant, Value)>>,
@@ -40,12 +44,64 @@ impl StatsCache {
             return Ok(cached);
         }
         let lock = Arc::clone(locked(&self.locks).entry(key.clone()).or_default());
+        let outcome = self.compute(&lock, db, tenant, &key, max_age).await;
+        // The lock is only needed while someone computes or waits: drop it when no one else holds it.
+        let mut locks = locked(&self.locks);
+        drop(lock);
+        if locks.get(&key).is_some_and(|l| Arc::strong_count(l) == 1) {
+            locks.remove(&key);
+        }
+        outcome
+    }
+
+    async fn compute(
+        &self,
+        lock: &tokio::sync::Mutex<()>,
+        db: &Database,
+        tenant: Option<String>,
+        key: &str,
+        max_age: Duration,
+    ) -> Result<Value, DbError> {
         let _flight = lock.lock().await;
-        if let Some(cached) = self.fresh(&key, max_age) {
+        if let Some(cached) = self.fresh(key, max_age) {
             return Ok(cached);
         }
         let result = logs::compute_stats(db, tenant, moment::now()).await?;
-        locked(&self.entries).insert(key, (Instant::now(), result.clone()));
+        if !max_age.is_zero() {
+            let mut entries = locked(&self.entries);
+            if entries.len() >= MAX_ENTRIES {
+                entries.retain(|_, (at, _)| at.elapsed() < max_age);
+            }
+            if entries.len() < MAX_ENTRIES || entries.contains_key(key) {
+                entries.insert(key.to_owned(), (Instant::now(), result.clone()));
+            }
+        }
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::frontend;
+
+    #[tokio::test]
+    async fn the_cache_and_its_locks_do_not_grow_with_what_clients_ask_for() {
+        let env = frontend();
+        let state = env.state(&[]).await;
+        let cache = StatsCache::default();
+        let long = Duration::from_secs(600);
+        for i in 0..(MAX_ENTRIES * 3) {
+            cache.get(&state.db, Some(format!("nobody-{i}")), long).await.unwrap();
+        }
+        assert_eq!(locked(&cache.entries).len(), MAX_ENTRIES);
+        assert!(locked(&cache.locks).is_empty(), "a lock lives only while a request computes");
+        // what is cached stays served; an uncached key is computed each time
+        assert!(cache.fresh("nobody-0", long).is_some());
+        assert!(cache.fresh(&format!("nobody-{}", MAX_ENTRIES * 2), long).is_none());
+        // nothing is kept when the cache is off
+        let off = StatsCache::default();
+        off.get(&state.db, None, Duration::ZERO).await.unwrap();
+        assert!(locked(&off.entries).is_empty());
     }
 }
