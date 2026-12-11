@@ -1,0 +1,187 @@
+//! Request models (`backend/app/api/schemas.py`).
+
+use crate::repo::tenants::Details;
+use crate::validation::{Fields, Model, StringRule};
+use regex::Regex;
+use serde_json::Value;
+use std::sync::LazyLock;
+
+// The patterns are literals: a typo fails every test that parses a tenant, so `expect` cannot fail in production.
+/// Tenant ids end up in URLs and directory names: lowercase letters, digits, `-` and `_` only.
+#[allow(clippy::expect_used)]
+static TENANT_ID: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^[a-z0-9][a-z0-9_-]{0,31}$").expect("a valid pattern"));
+#[allow(clippy::expect_used)]
+static HTTP_URL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^https?://\S+$").expect("a valid pattern"));
+
+pub const LOG_TYPES: [&str; 2] = ["trace", "http"];
+pub const MAX_HOURS: i64 = 24 * 365;
+/// What the API shows instead of a stored client secret.
+pub const SECRET_MASK: &str = "••••••••";
+
+/// An empty or masked secret in a form means "keep the stored one": the edit form never pre-fills it.
+pub fn is_blank_or_masked(secret: &str) -> bool {
+    secret.is_empty() || secret.chars().all(|c| c == '•')
+}
+
+#[derive(Debug, Clone)]
+pub struct TenantCreate {
+    pub id: String,
+    pub details: Details,
+}
+
+impl Model for TenantCreate {
+    fn parse(fields: &mut Fields<'_>) -> Option<Self> {
+        let id = fields.string("id", &StringRule::new(0, usize::MAX).pattern(&TENANT_ID));
+        if id.as_deref() == Some("all") {
+            fields.reject("id", "\"all\" is reserved", "all"); // "all" means every tenant
+            return None;
+        }
+        let name = fields.string("name", &StringRule::new(1, 100));
+        let api_url = fields.string("api_url", &StringRule::new(0, 500).pattern(&HTTP_URL));
+        let oauth_url = fields.string("oauth_url", &StringRule::new(0, 500).pattern(&HTTP_URL));
+        let client_id = fields.string("client_id", &StringRule::new(1, 500));
+        let client_secret = fields.string("client_secret", &StringRule::new(0, 2000).secret()); // empty on update: keep
+        Some(Self {
+            id: id?,
+            details: Details {
+                name: name?,
+                api_url: api_url?,
+                oauth_url: oauth_url?,
+                client_id: client_id?,
+                client_secret: client_secret?,
+            },
+        })
+    }
+}
+
+/// The selection of the fetch form that is saved as the default.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DefaultFetchConfig {
+    pub tenants: Vec<String>,
+    pub log_types: Vec<String>,
+    pub hours: i64,
+}
+
+impl Model for DefaultFetchConfig {
+    fn parse(fields: &mut Fields<'_>) -> Option<Self> {
+        let tenants = fields.list("tenants", &["all"], None);
+        let log_types = fields.list("log_types", &LOG_TYPES, Some(&LOG_TYPES));
+        let hours = fields.integer("hours", 24, 0, MAX_HOURS); // 0 = no filter
+        Some(Self { tenants: tenants?, log_types: log_types?, hours: hours? })
+    }
+}
+
+impl DefaultFetchConfig {
+    /// As it is stored: compact JSON in the field order of the model.
+    pub fn to_json(&self) -> String {
+        let list = |items: &[String]| Value::from(items.to_vec()).to_string();
+        format!(
+            "{{\"tenants\":{},\"log_types\":{},\"hours\":{}}}",
+            list(&self.tenants),
+            list(&self.log_types),
+            self.hours
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn parse<T: Model>(value: &Value) -> Result<T, Vec<Value>> {
+        let mut fields = Fields::new(value.as_object().unwrap());
+        match T::parse(&mut fields) {
+            Some(model) if fields.errors.is_empty() => Ok(model),
+            _ => Err(fields.errors),
+        }
+    }
+
+    fn tenant(overrides: Value) -> Value {
+        let mut body = json!({
+            "id": "acme", "name": "Acme", "api_url": "https://acme.example.com",
+            "oauth_url": "https://acme.example.com/oauth/token", "client_id": "c", "client_secret": "s",
+        });
+        body.as_object_mut().unwrap().extend(overrides.as_object().unwrap().clone());
+        body
+    }
+
+    #[test]
+    fn a_valid_tenant_is_read() {
+        let model: TenantCreate = parse(&tenant(json!({}))).unwrap();
+        assert_eq!((model.id.as_str(), model.details.name.as_str()), ("acme", "Acme"));
+        assert!(parse::<TenantCreate>(&tenant(json!({"id": "0-prod_eu1", "client_secret": ""}))).is_ok());
+        assert!(parse::<TenantCreate>(&tenant(json!({"id": "x".repeat(32)}))).is_ok());
+    }
+
+    #[test]
+    fn invalid_tenants_name_the_field() {
+        for (field, value) in [
+            ("id", json!("Acme")),
+            ("id", json!("has space")),
+            ("id", json!("-lead")),
+            ("id", json!("x".repeat(33))),
+            ("id", json!("")),
+            ("id", json!("all")),
+            ("name", json!("")),
+            ("name", json!("n".repeat(101))),
+            ("api_url", json!("ftp://a.example")),
+            ("api_url", json!("a.example")),
+            ("api_url", json!("https://has space.example")),
+            ("api_url", json!(format!("https://{}", "a".repeat(500)))),
+            ("oauth_url", json!("not a url")),
+            ("client_id", json!("")),
+            ("client_secret", json!("s".repeat(2001))),
+        ] {
+            let errors = parse::<TenantCreate>(&tenant(json!({ field: value.clone() }))).unwrap_err();
+            assert_eq!(errors.len(), 1, "{field}={value}: {errors:?}");
+            assert_eq!(errors[0]["loc"], json!(["body", field]));
+        }
+        let errors = parse::<TenantCreate>(&json!({})).unwrap_err();
+        assert_eq!(errors.len(), 6);
+    }
+
+    #[test]
+    fn the_reserved_id_has_its_own_message() {
+        let errors = parse::<TenantCreate>(&tenant(json!({"id": "all"}))).unwrap_err();
+        assert_eq!(errors[0]["msg"], "Value error, \"all\" is reserved");
+    }
+
+    #[test]
+    fn a_secret_that_is_empty_or_masked_means_keep_the_stored_one() {
+        for secret in ["", "•", SECRET_MASK] {
+            assert!(is_blank_or_masked(secret), "{secret:?}");
+        }
+        for secret in ["x", "•x", " "] {
+            assert!(!is_blank_or_masked(secret), "{secret:?}");
+        }
+    }
+
+    #[test]
+    fn the_fetch_form_default_has_defaults_and_limits() {
+        let config: DefaultFetchConfig = parse(&json!({})).unwrap();
+        assert_eq!(config.to_json(), r#"{"tenants":["all"],"log_types":["trace","http"],"hours":24}"#);
+        let config: DefaultFetchConfig =
+            parse(&json!({"tenants": ["a", "b"], "log_types": ["http"], "hours": 0})).unwrap();
+        assert_eq!(config.to_json(), r#"{"tenants":["a","b"],"log_types":["http"],"hours":0}"#);
+        assert!(parse::<DefaultFetchConfig>(&json!({"hours": 24 * 365})).is_ok());
+        for (body, field) in [
+            (json!({"tenants": []}), "tenants"),
+            (json!({"log_types": []}), "log_types"),
+            (json!({"log_types": ["debug"]}), "log_types"),
+            (json!({"hours": -1}), "hours"),
+            (json!({"hours": 24 * 365 + 1}), "hours"),
+        ] {
+            let errors = parse::<DefaultFetchConfig>(&body).unwrap_err();
+            assert!(errors.iter().all(|e| e["loc"][1] == field), "{body}: {errors:?}");
+        }
+    }
+
+    #[test]
+    fn a_name_with_quotes_is_stored_as_valid_json() {
+        let config = DefaultFetchConfig { tenants: vec!["a\"b".into()], log_types: vec!["trace".into()], hours: 1 };
+        let parsed: Value = serde_json::from_str(&config.to_json()).unwrap();
+        assert_eq!(parsed["tenants"], json!(["a\"b"]));
+    }
+}

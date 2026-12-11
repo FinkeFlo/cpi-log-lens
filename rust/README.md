@@ -7,10 +7,10 @@ reference until the parity gate (phase 6): the [contract tests](../contract/READ
 
 | Crate | What |
 |---|---|
-| `server` | Library with all behaviour: configuration, logging, the database (writer thread, read pool, migrations, storage upgrade, backups), the HTTP API, the UI files |
+| `server` | Library with all behaviour: configuration, logging, the database (writer thread, read pool, migrations, storage upgrade, backups), tenants and the fetch form default, the HTTP API, the UI files |
 | `cli` | `cpi-log-lens serve`, the headless binary (Docker, scripts) |
 
-Not there yet (see the phases of the plan): the repositories and endpoints on top of the database (3, in progress), CPI fetching (4), scheduling (5), the Docker switch (7),
+Not there yet (see the phases of the plan): logs, query, stats and admin endpoints (3, in progress), CPI fetching and the connection tests (4), scheduling (5), the Docker switch (7),
 the desktop shell (8).
 
 ## Run

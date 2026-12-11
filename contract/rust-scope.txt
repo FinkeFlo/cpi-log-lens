@@ -32,3 +32,27 @@ test_security.py::test_the_ui_files_are_served_with_their_types
 
 test_lifecycle.py::test_the_database_and_log_directory_are_created_at_the_first_start
 test_lifecycle.py::test_an_idle_server_stops_cleanly_and_starts_again
+
+# Phase 3b: tenants (create, list, update, delete), the seed file and the default of the fetch form.
+# What needs fetching, the mock CPI, schedules or the database endpoints joins in the phase that builds those.
+test_tenants.py::test_a_created_tenant_is_listed_with_a_masked_secret
+test_tenants.py::test_tenants_are_listed_by_id
+test_tenants.py::test_creating_a_tenant_with_an_existing_id_replaces_it
+test_tenants.py::test_a_secret_is_required_to_create_a_tenant
+test_tenants.py::test_invalid_tenant_details_are_refused
+test_tenants.py::test_a_missing_field_is_refused
+test_tenants.py::test_a_tenant_id_may_use_digits_dashes_and_underscores
+test_tenants.py::test_updating_an_unknown_tenant_answers_404
+test_tenants.py::test_a_tenant_can_be_updated
+test_tenants.py::test_the_tenant_in_the_path_is_the_one_updated
+test_tenants.py::test_update_validates_like_create
+test_tenants.py::test_deleting_an_unknown_tenant_answers_404
+test_tenants.py::test_deleting_a_tenant_without_data
+test_config.py::test_tenants_are_seeded_from_the_file
+test_config.py::test_in_create_mode_the_file_does_not_overwrite_changes_made_in_the_ui
+test_config.py::test_in_sync_mode_the_file_overwrites_stored_tenants
+test_config.py::test_a_broken_seed_file_does_not_stop_the_server
+test_config.py::test_a_seed_path_that_is_a_directory_is_ignored
+test_config.py::test_the_fetch_form_default_can_be_saved_and_read
+test_config.py::test_the_fetch_form_default_has_defaults_of_its_own
+test_config.py::test_an_invalid_fetch_form_default_is_refused

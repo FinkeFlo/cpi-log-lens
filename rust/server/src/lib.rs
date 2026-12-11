@@ -1,13 +1,20 @@
 //! CPI Log Lens: the HTTP API and the web UI, as a library. The headless binary (`cli`) and the desktop shell
 //! start it; the contract suite in `contract/` is the specification of what it has to do.
 
+pub mod api;
 pub mod config;
 pub mod db;
 pub mod error;
 pub mod health;
 pub mod logging;
 pub mod middleware;
+pub mod repo;
+pub mod schemas;
+pub mod services;
 mod static_files;
+#[cfg(test)]
+mod test_support;
+pub mod validation;
 
 use axum::Router;
 use axum::middleware::{from_fn, from_fn_with_state};
@@ -39,11 +46,13 @@ pub enum StartError {
     Database(#[from] db::OpenError),
     #[error("the database task failed: {0}")]
     Task(String),
+    #[error("cannot seed the tenants: {0}")]
+    Seed(#[from] db::DbError),
 }
 
 impl AppState {
     /// Prepares the folders, converts the database file to the compressed storage format if asked to
-    /// (`DB_STORAGE_UPGRADE`), then opens the database and applies pending migrations.
+    /// (`DB_STORAGE_UPGRADE`), opens the database, applies pending migrations and seeds the tenants of the seed file.
     pub async fn start(settings: Settings) -> Result<Self, StartError> {
         let settings = Arc::new(settings);
         let directory = |path: &std::path::Path| {
@@ -62,6 +71,7 @@ impl AppState {
         })
         .await
         .map_err(|e| StartError::Task(e.to_string()))??;
+        services::tenants::load_from_file(&db, &settings).await?;
         Ok(Self { settings, lag: Arc::new(LoopLag::default()), db })
     }
 }
@@ -114,6 +124,7 @@ fn build_router(state: AppState, extra: Router<AppState>) -> Router {
     let api = Router::new()
         .route("/healthz", get(health::healthz))
         .route("/readyz", get(health::readyz))
+        .merge(api::routes())
         .merge(extra)
         .method_not_allowed_fallback(method_not_allowed);
     let mut app = static_files::serve_ui(api, &settings.frontend_dir)
@@ -155,71 +166,10 @@ pub async fn serve(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::body::Body;
-    use axum::http::{Request, StatusCode, header};
-    use http_body_util::BodyExt;
-    use serde_json::{Value, json};
-    use std::collections::HashMap;
+    use crate::test_support::{Env, app, call, frontend, json_of};
+    use axum::http::{StatusCode, header};
+    use serde_json::json;
     use std::time::Duration;
-    use tower::ServiceExt;
-
-    /// A temporary directory with a small frontend (`ui/`) and a place for the database (`data/`).
-    struct Env {
-        dir: tempfile::TempDir,
-    }
-
-    impl Env {
-        fn path(&self, name: &str) -> String {
-            self.dir.path().join(name).display().to_string()
-        }
-
-        fn settings(&self, extra: &[(&str, &str)]) -> Settings {
-            let mut env: HashMap<String, String> = HashMap::from([
-                ("FRONTEND_DIR".into(), self.path("ui")),
-                ("DB_PATH".into(), self.path("data/cpi.duckdb")),
-                ("LOGS_DIR".into(), self.path("data/logs")),
-            ]);
-            env.extend(extra.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())));
-            Settings::from_lookup(|name| env.get(name).cloned()).unwrap()
-        }
-
-        async fn state(&self, extra: &[(&str, &str)]) -> AppState {
-            AppState::start(self.settings(extra)).await.unwrap()
-        }
-    }
-
-    fn frontend() -> Env {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join("ui/js")).unwrap();
-        std::fs::write(dir.path().join("ui/index.html"), "<title>CPI Log Lens</title>").unwrap();
-        std::fs::write(dir.path().join("ui/js/api.js"), "export {};").unwrap();
-        Env { dir }
-    }
-
-    async fn call(
-        app: &Router,
-        method: &str,
-        path: &str,
-        headers: &[(&str, &str)],
-    ) -> (StatusCode, axum::http::HeaderMap, String) {
-        let mut request = Request::builder().method(method).uri(path).body(Body::empty()).unwrap();
-        request.headers_mut().insert(header::HOST, "localhost:8080".parse().unwrap());
-        for (name, value) in headers {
-            request.headers_mut().insert(axum::http::HeaderName::try_from(*name).unwrap(), value.parse().unwrap());
-        }
-        let response = app.clone().oneshot(request).await.unwrap();
-        let (status, headers) = (response.status(), response.headers().clone());
-        let body = response.into_body().collect().await.unwrap().to_bytes();
-        (status, headers, String::from_utf8_lossy(&body).into_owned())
-    }
-
-    async fn app(env: &Env, extra: &[(&str, &str)]) -> Router {
-        router(env.state(extra).await)
-    }
-
-    fn json_of(body: &str) -> Value {
-        serde_json::from_str(body).unwrap()
-    }
 
     #[tokio::test]
     async fn the_probes_answer_in_json() {
