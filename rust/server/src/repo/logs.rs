@@ -669,6 +669,71 @@ pub async fn cleanup_old_logs(
     .await
 }
 
+/// Writes parsed rows of one file (`insert_rows` of `logs.py`). The rows go through a temporary table of text
+/// columns, so DuckDB itself reads the timestamps, exactly as it did for the Python importer (one that is no
+/// timestamp fails the batch).
+pub fn insert_rows(
+    conn: &Connection,
+    tenant: &str,
+    log_type: &str,
+    filename: &str,
+    rows: &[crate::parsing::Row],
+) -> duckdb::Result<()> {
+    conn.execute_batch(
+        "CREATE TEMP TABLE IF NOT EXISTS _import_batch (
+            tenant VARCHAR, log_type VARCHAR, filename VARCHAR, timestamp VARCHAR, level VARCHAR, logger VARCHAR,
+            iflow VARCHAR, message VARCHAR, ip VARCHAR, node VARCHAR, raw_line VARCHAR);
+         DELETE FROM _import_batch",
+    )?;
+    {
+        let mut appender = conn.appender("_import_batch")?;
+        for row in rows {
+            appender.append_row(duckdb::params![
+                tenant,
+                log_type,
+                filename,
+                row.timestamp,
+                row.level,
+                row.logger,
+                row.iflow,
+                row.message,
+                row.ip,
+                row.node,
+                row.raw_line
+            ])?;
+        }
+        appender.flush()?;
+    }
+    conn.execute_batch(
+        "INSERT INTO logs (tenant, log_type, filename, timestamp, level, logger, iflow, message, ip, node, raw_line)
+         SELECT tenant, log_type, filename, CAST(timestamp AS TIMESTAMP), level, logger, iflow, message, ip, node,
+                raw_line
+         FROM _import_batch;
+         DELETE FROM _import_batch",
+    )
+}
+
+/// Stores the unparsable lines at the start of a file, replacing earlier ones of the same file.
+pub fn replace_unparsed(
+    conn: &Connection,
+    tenant: &str,
+    log_type: &str,
+    filename: &str,
+    lines: &[crate::parsing::UnparsedLine],
+) -> duckdb::Result<()> {
+    conn.execute(
+        "DELETE FROM unparsed_lines WHERE tenant = ? AND log_type = ? AND filename = ?",
+        [tenant, log_type, filename],
+    )?;
+    let mut insert = conn.prepare_cached(
+        "INSERT INTO unparsed_lines (tenant, log_type, filename, line_no, raw_text) VALUES (?, ?, ?, ?, ?)",
+    )?;
+    for line in lines {
+        insert.execute(duckdb::params![tenant, log_type, filename, line.line_no, line.text])?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

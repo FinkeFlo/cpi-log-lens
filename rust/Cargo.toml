@@ -40,6 +40,8 @@ regex = "1"
 fs4 = "1"
 time = { version = "0.3", features = ["formatting", "macros"] }
 thiserror = "2"
+# Log files come gzip-compressed (pure Rust back end).
+flate2 = "1"
 clap = { version = "4", features = ["derive"] }
 # tests
 tempfile = "3"

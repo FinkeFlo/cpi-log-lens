@@ -5,10 +5,10 @@ name: rust
 
 on:
   pull_request:
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "backend/app/migrations/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
   push:
     branches: [main]
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "backend/app/migrations/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
 
 permissions:
   contents: read
@@ -106,6 +106,13 @@ jobs:
           (cd backend && PYTHONPATH=. uv run --locked python ../scripts/logs-differential.py make "$dir")
           (cd backend && PYTHONPATH=. uv run --locked python ../scripts/logs-differential.py answers "$dir")
           (cd rust && CPI_DIFF_DIR="$dir" cargo test --locked --release -p cpi-log-lens-server --test python_logs)
+      - name: The log parser reads like Python
+        # Awkward files (line ends, invalid UTF-8, odd white space, multi-line messages, gzip): Python parses them and
+        # writes the rows, the Rust parser reads the same files and must produce the same rows.
+        run: |
+          dir=$(mktemp -d)
+          (cd backend && PYTHONPATH=. uv run --locked python ../scripts/parser-differential.py make "$dir")
+          (cd rust && CPI_PARSER_DIFF_DIR="$dir" cargo test --locked --release -p cpi-log-lens-server --test python_parser)
       - name: Contract tests against the Rust server
         working-directory: contract
         env:
