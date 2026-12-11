@@ -189,8 +189,9 @@ mod tests {
         let (status, backup) = send(&app, "POST", "/api/db/backup", None).await;
         assert_eq!(status, StatusCode::CREATED);
         let path = backup["path"].as_str().unwrap().to_owned();
-        let name = path.rsplit('/').next().unwrap().to_owned();
-        assert!(path.starts_with(&env.path("data/backups")), "{path}");
+        let file = std::path::Path::new(&path);
+        let name = file.file_name().unwrap().to_str().unwrap().to_owned();
+        assert_eq!(file.parent().unwrap(), env.dir.path().join("data").join("backups"), "{path}");
         assert!(
             name.starts_with("cpi-") && name.ends_with(".duckdb") && name.len() == "cpi-20260101-000000.duckdb".len(),
             "{name}"
