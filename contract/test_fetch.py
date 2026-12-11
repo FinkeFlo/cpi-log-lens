@@ -63,7 +63,8 @@ def test_the_demo_creates_a_demo_tenant(api):
 def test_the_demo_does_not_use_the_proxy_of_the_system(make_server):
     # A system proxy must not get in the way of the built-in sample: nothing may leave the machine for it.
     dead = "http://127.0.0.1:9"
-    server = make_server("demo-proxy", HTTP_PROXY=dead, HTTPS_PROXY=dead, ALL_PROXY=dead, http_proxy=dead, https_proxy=dead)
+    proxies = {name: dead for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy")}
+    server = make_server("demo-proxy", **proxies)
     with httpx.Client(base_url=server.url, timeout=60) as client:
         assert client.post("/api/demo").status_code == 200
         deadline = time.monotonic() + 30
