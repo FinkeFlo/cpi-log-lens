@@ -47,9 +47,16 @@ async fn update(
 ) -> Result<Json<Value>, ApiError> {
     let id = tenant_id.clone();
     let existing = state.db.read(move |conn| repo::get(conn, &id)).await?.ok_or_else(not_found)?;
-    // The id in the path is the tenant that changes; the form never pre-fills the stored secret.
+    // The id in the path is the tenant that changes; the form never pre-fills the stored secret. The stored secret
+    // is only ever sent to the saved URLs, so it is not kept for other ones.
     let mut details = body.details;
     if is_blank_or_masked(&details.client_secret) {
+        if (&existing.api_url, &existing.oauth_url) != (&details.api_url, &details.oauth_url) {
+            return Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Enter the client secret to save changed URLs: the saved secret is only sent to the saved URLs.",
+            ));
+        }
         details.client_secret = existing.client_secret;
     }
     state.db.write(move |conn| repo::upsert(conn, &tenant_id, &details)).await?;
@@ -138,6 +145,37 @@ mod tests {
         assert_eq!(send(&app, "GET", "/api/tenants", None).await.1[0]["name"], "Renamed");
         send(&app, "PUT", "/api/tenants/acme", Some(body(json!({"client_secret": "another"})))).await;
         assert_eq!(secret().await, "another");
+        state.db.close(Duration::from_secs(1)).await;
+    }
+
+    #[tokio::test]
+    async fn a_blank_or_masked_secret_is_not_kept_for_changed_urls() {
+        let env = frontend();
+        let state = env.state(&[]).await;
+        let app = crate::router(state.clone());
+        send(&app, "POST", "/api/tenants", Some(body(json!({})))).await;
+        let expected = json!({
+            "detail": "Enter the client secret to save changed URLs: the saved secret is only sent to the saved URLs."
+        });
+        for field in ["api_url", "oauth_url"] {
+            for blank in ["", "••••••••"] {
+                let update =
+                    body(json!({"name": "Renamed", "client_secret": blank, field: "https://elsewhere.example"}));
+                let (status, error) = send(&app, "PUT", "/api/tenants/acme", Some(update)).await;
+                assert_eq!((status, error), (StatusCode::UNPROCESSABLE_ENTITY, expected.clone()), "{field} {blank:?}");
+            }
+        }
+        // nothing changed: neither the details nor the stored secret
+        let stored = state.db.read(|c| crate::repo::tenants::get(c, "acme")).await.unwrap().unwrap();
+        assert_eq!(
+            (stored.name.as_str(), stored.api_url.as_str(), stored.oauth_url.as_str(), stored.client_secret.as_str()),
+            ("Acme", "https://acme.example.com", "https://acme.example.com/oauth/token", "s3cret-value")
+        );
+        // a new secret may come with new URLs
+        let update = body(json!({"api_url": "https://elsewhere.example", "client_secret": "another"}));
+        assert_eq!(send(&app, "PUT", "/api/tenants/acme", Some(update)).await.0, StatusCode::OK);
+        let stored = state.db.read(|c| crate::repo::tenants::get(c, "acme")).await.unwrap().unwrap();
+        assert_eq!((stored.api_url.as_str(), stored.client_secret.as_str()), ("https://elsewhere.example", "another"));
         state.db.close(Duration::from_secs(1)).await;
     }
 
