@@ -6,7 +6,7 @@ entries, records the Python backend's answers to a long list of requests, and th
 (`rust/server/tests/python_logs.rs`) replays the requests against its own server on the same file.
 
     make <dir>      create <dir>/diff.duckdb: tenants and about 500 synthetic entries
-    answers <dir>   start the Python app on that file, send the requests, write <dir>/answers.json
+    answers <dir>   start the Python app on a copy of that file, send the requests, write <dir>/answers.json
 
 CI runs: make, answers, `CPI_DIFF_DIR=<dir> cargo test --test python_logs` (see .github/workflows/rust.yml).
 Run it from backend/ with PYTHONPATH=. so that `app` is importable. Times are UTC (TZ=UTC), like in the Rust server.
@@ -14,6 +14,7 @@ Run it from backend/ with PYTHONPATH=. so that `app` is importable. Times are UT
 
 import json
 import os
+import shutil
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -359,10 +360,46 @@ def requests(call: Recorder) -> None:
     for tenant in ("", "?tenant=alpha", "?tenant=beta", "?tenant=all", "?tenant=nobody", "?tenant="):
         call("GET", f"/api/stats{tenant}")
 
+    # administration: info, then cleanups of growing reach, then clear. Everything after a deletion looks at the rest.
+    info = ("path", "size_bytes", "size_mb")
+    call("GET", "/api/db/info", loose=info)
+    for body in [
+        {},
+        {"older_than_days": 0},
+        {"older_than_days": -1},
+        {"older_than_days": 36501},
+        {"older_than_days": "x"},
+        {"older_than_days": 1.5},
+        {"older_than_days": "7", "tenant": 5},
+        {"tenant": "alpha"},
+    ]:
+        call("POST", "/api/db/cleanup", body)
+    call("POST", "/api/db/cleanup", raw="not json")
+    for body in [
+        {"older_than_days": 36500},
+        {"older_than_days": 2, "tenant": "nobody"},
+        {"older_than_days": 2, "tenant": "beta"},
+        {"older_than_days": 2, "tenant": "beta"},
+        {"older_than_days": "2", "tenant": "all"},
+        {"older_than_days": 2},
+    ]:
+        call("POST", "/api/db/cleanup", body)
+        call("GET", "/api/logs?page_size=500&count=true")
+        call("GET", "/api/stats")
+    call("GET", "/api/db/info", loose=info)
+    call("POST", "/api/db/clear")
+    call("GET", "/api/logs")
+    call("GET", "/api/stats")
+    call("GET", "/api/tenants")
+    call("GET", "/api/db/info", loose=info)
+    call("POST", "/api/db/clear")
+
 
 def answers(directory: Path) -> None:
+    # The requests at the end delete entries: Python works on a copy, so diff.duckdb stays what Rust starts from.
+    shutil.copyfile(directory / "diff.duckdb", directory / "python-run.duckdb")
     os.environ.update(
-        DB_PATH=str(directory / "diff.duckdb"),
+        DB_PATH=str(directory / "python-run.duckdb"),
         LOGS_DIR=str(directory / "logs"),
         TENANTS_CONFIG=str(directory / "no-tenants.jsonc"),
         STATS_CACHE_SECONDS="0",

@@ -1,5 +1,6 @@
 //! The routes of the API (`backend/app/api/`). Each module adds its own; the phases of the plan add more.
 
+mod admin;
 mod fetch;
 mod logs;
 mod query;
@@ -12,6 +13,7 @@ use axum::Router;
 
 pub fn routes() -> Router<AppState> {
     Router::new()
+        .merge(admin::routes())
         .merge(tenants::routes())
         .merge(fetch::routes())
         .merge(logs::routes())
