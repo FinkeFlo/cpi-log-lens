@@ -6,7 +6,7 @@
 
 use crate::error::ApiError;
 use axum::body::Bytes;
-use axum::extract::{FromRequest, Request};
+use axum::extract::{FromRequest, FromRequestParts, Request};
 use axum::http::header;
 use regex::Regex;
 use serde_json::{Map, Number, Value, json};
@@ -44,6 +44,40 @@ where
             _ => Err(ApiError::validation(fields.errors)),
         }
     }
+}
+
+/// The query string of a request as a validated model.
+#[derive(Debug)]
+pub struct Params<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for Params<T>
+where
+    S: Send + Sync,
+    T: Model,
+{
+    type Rejection = ApiError;
+
+    async fn from_request_parts(parts: &mut axum::http::request::Parts, state: &S) -> Result<Self, ApiError> {
+        let axum::extract::Query(pairs) =
+            axum::extract::Query::<std::collections::HashMap<String, String>>::from_request_parts(parts, state)
+                .await
+                .map_err(|e| ApiError::new(e.status(), e.body_text()))?;
+        let object: Map<String, Value> = pairs.into_iter().map(|(name, text)| (name, Value::String(text))).collect();
+        let mut fields = Fields::query(&object);
+        match (T::parse(&mut fields), fields.errors.is_empty()) {
+            (Some(model), true) => Ok(Self(model)),
+            _ => Err(ApiError::validation(fields.errors)),
+        }
+    }
+}
+
+/// A path parameter that has to be an integer. Python's integers have no limit, so a number beyond a database id is
+/// still an integer (`None`: nothing can have it).
+pub fn path_integer(name: &str, text: &str) -> Result<Option<i64>, ApiError> {
+    text.parse::<i128>().map(|number| i64::try_from(number).ok()).map_err(|_| {
+        let msg = "Input should be a valid integer, unable to parse string as an integer";
+        ApiError::validation(vec![error("int_parsing", vec![json!("path"), json!(name)], msg, json!(text))])
+    })
 }
 
 const NOT_AN_OBJECT: &str = "Input should be a valid dictionary or object to extract fields from";
@@ -103,12 +137,20 @@ impl<'a> StringRule<'a> {
 #[derive(Debug)]
 pub struct Fields<'a> {
     object: &'a Map<String, Value>,
+    /// Where the fields come from, the first element of an error's `loc`: `body` or `query`.
+    source: &'static str,
     pub errors: Vec<Value>,
 }
 
 impl<'a> Fields<'a> {
+    /// The fields of a JSON body.
     pub fn new(object: &'a Map<String, Value>) -> Self {
-        Self { object, errors: Vec::new() }
+        Self { object, source: "body", errors: Vec::new() }
+    }
+
+    /// The parameters of a query string (all values are strings).
+    pub fn query(object: &'a Map<String, Value>) -> Self {
+        Self { object, source: "query", errors: Vec::new() }
     }
 
     fn fail(&mut self, kind: &str, loc: Vec<Value>, msg: impl Into<String>, input: Value, ctx: Option<Value>) {
@@ -119,34 +161,35 @@ impl<'a> Fields<'a> {
         self.errors.push(found);
     }
 
-    fn at(name: &str) -> Vec<Value> {
-        vec![json!("body"), json!(name)]
+    fn at(&self, name: &str) -> Vec<Value> {
+        vec![json!(self.source), json!(name)]
     }
 
     /// A required string.
     pub fn string(&mut self, name: &str, rule: &StringRule<'_>) -> Option<String> {
         let Some(value) = self.object.get(name) else {
-            self.fail("missing", Self::at(name), "Field required", Value::Object(self.object.clone()), None);
+            let loc = self.at(name);
+            self.fail("missing", loc, "Field required", Value::Object(self.object.clone()), None);
             return None;
         };
         let shown = if rule.secret { Value::Null } else { value.clone() };
         let Some(text) = value.as_str() else {
-            self.fail("string_type", Self::at(name), "Input should be a valid string", shown, None);
+            self.fail("string_type", self.at(name), "Input should be a valid string", shown, None);
             return None;
         };
         let length = text.chars().count();
         if length < rule.min_len {
             let plural = if rule.min_len == 1 { "" } else { "s" };
             let msg = format!("String should have at least {} character{plural}", rule.min_len);
-            self.fail("string_too_short", Self::at(name), msg, shown, Some(json!({ "min_length": rule.min_len })));
+            self.fail("string_too_short", self.at(name), msg, shown, Some(json!({ "min_length": rule.min_len })));
         } else if length > rule.max_len {
             let msg = format!("String should have at most {} characters", rule.max_len);
-            self.fail("string_too_long", Self::at(name), msg, shown, Some(json!({ "max_length": rule.max_len })));
+            self.fail("string_too_long", self.at(name), msg, shown, Some(json!({ "max_length": rule.max_len })));
         } else if let Some(pattern) = rule.pattern.filter(|p| !p.is_match(text)) {
             let msg = format!("String should match pattern '{}'", pattern.as_str());
             self.fail(
                 "string_pattern_mismatch",
-                Self::at(name),
+                self.at(name),
                 msg,
                 shown,
                 Some(json!({ "pattern": pattern.as_str() })),
@@ -176,13 +219,13 @@ impl<'a> Fields<'a> {
             return Some(default.iter().map(|s| (*s).to_owned()).collect());
         };
         let Some(items) = value.as_array() else {
-            self.fail("list_type", Self::at(name), "Input should be a valid list", value.clone(), None);
+            self.fail("list_type", self.at(name), "Input should be a valid list", value.clone(), None);
             return None;
         };
         let mut out = Vec::new();
         let mut valid = true;
         for (index, item) in items.iter().enumerate() {
-            let loc = vec![json!("body"), json!(name), json!(index)];
+            let loc = vec![json!(self.source), json!(name), json!(index)];
             match (item.as_str(), allowed) {
                 (Some(text), None) => out.push(text.to_owned()),
                 (Some(text), Some(allowed)) if allowed.contains(&text) => out.push(text.to_owned()),
@@ -210,7 +253,7 @@ impl<'a> Fields<'a> {
         if valid && out.is_empty() {
             let msg = "List should have at least 1 item after validation, not 0";
             let ctx = json!({ "field_type": "List", "min_length": 1, "actual_length": 0 });
-            self.fail("too_short", Self::at(name), msg, value.clone(), Some(ctx));
+            self.fail("too_short", self.at(name), msg, value.clone(), Some(ctx));
             return None;
         }
         valid.then_some(out)
@@ -229,7 +272,7 @@ impl<'a> Fields<'a> {
                     } else {
                         ("int_parsing", "Input should be a valid integer, unable to parse string as an integer")
                     };
-                    self.fail(kind, Self::at(name), msg, value.clone(), None);
+                    self.fail(kind, self.at(name), msg, value.clone(), None);
                     return None;
                 }
             },
@@ -237,33 +280,65 @@ impl<'a> Fields<'a> {
                 Ok(parsed) => parsed,
                 Err(_) => {
                     let msg = "Input should be a valid integer, unable to parse string as an integer";
-                    self.fail("int_parsing", Self::at(name), msg, value.clone(), None);
+                    self.fail("int_parsing", self.at(name), msg, value.clone(), None);
                     return None;
                 }
             },
             Value::Bool(flag) => i64::from(*flag),
             other => {
-                self.fail("int_type", Self::at(name), "Input should be a valid integer", other.clone(), None);
+                self.fail("int_type", self.at(name), "Input should be a valid integer", other.clone(), None);
                 return None;
             }
         };
         if number < min {
             let msg = format!("Input should be greater than or equal to {min}");
-            self.fail("greater_than_equal", Self::at(name), msg, value.clone(), Some(json!({ "ge": min })));
+            self.fail("greater_than_equal", self.at(name), msg, value.clone(), Some(json!({ "ge": min })));
             None
         } else if number > max {
             let msg = format!("Input should be less than or equal to {max}");
-            self.fail("less_than_equal", Self::at(name), msg, value.clone(), Some(json!({ "le": max })));
+            self.fail("less_than_equal", self.at(name), msg, value.clone(), Some(json!({ "le": max })));
             None
         } else {
             Some(number)
         }
     }
 
+    /// An integer that may be absent.
+    pub fn optional_integer(&mut self, name: &str, min: i64, max: i64) -> Option<Option<i64>> {
+        if self.object.contains_key(name) { self.integer(name, 0, min, max).map(Some) } else { Some(None) }
+    }
+
+    /// A boolean (`true`, `false`, or for a query `1`, `yes`, `on`, ...).
+    pub fn boolean(&mut self, name: &str, default: bool) -> Option<bool> {
+        let Some(value) = self.object.get(name) else { return Some(default) };
+        let parsed = match value {
+            Value::Bool(flag) => Some(*flag),
+            Value::String(text) => parse_bool(text),
+            Value::Number(n) => match n.as_i64() {
+                Some(0) => Some(false),
+                Some(1) => Some(true),
+                _ => None,
+            },
+            _ => None,
+        };
+        if parsed.is_none() {
+            let msg = "Input should be a valid boolean, unable to interpret input";
+            self.fail("bool_parsing", self.at(name), msg, value.clone(), None);
+        }
+        parsed
+    }
+
+    /// A rule that concerns the model as a whole, not one field.
+    pub fn reject_model(&mut self, msg: &str) {
+        let input = Value::Object(self.object.clone());
+        let msg = format!("Value error, {msg}");
+        self.fail("value_error", vec![json!(self.source)], msg, input, Some(json!({ "error": {} })));
+    }
+
     /// A rule of the model that the fields cannot express.
     pub fn reject(&mut self, name: &str, msg: &str, input: &str) {
         let msg = format!("Value error, {msg}");
-        self.fail("value_error", Self::at(name), msg, json!(input), Some(json!({ "error": {} })));
+        self.fail("value_error", self.at(name), msg, json!(input), Some(json!({ "error": {} })));
     }
 }
 
@@ -278,18 +353,25 @@ fn whole_number(n: &Number) -> Option<i64> {
     })
 }
 
-/// A boolean query parameter the way pydantic reads it (`1`, `true`, `yes`, `on`, `t`, `y` and their opposites).
-pub fn query_bool(name: &str, text: &str) -> Result<bool, ApiError> {
+/// A boolean the way pydantic reads text (`1`, `true`, `yes`, `on`, `t`, `y` and their opposites).
+fn parse_bool(text: &str) -> Option<bool> {
     match text.to_ascii_lowercase().as_str() {
-        "1" | "true" | "t" | "yes" | "y" | "on" => Ok(true),
-        "0" | "false" | "f" | "no" | "n" | "off" => Ok(false),
-        _ => Err(ApiError::validation(vec![error(
+        "1" | "true" | "t" | "yes" | "y" | "on" => Some(true),
+        "0" | "false" | "f" | "no" | "n" | "off" => Some(false),
+        _ => None,
+    }
+}
+
+/// A boolean query parameter.
+pub fn query_bool(name: &str, text: &str) -> Result<bool, ApiError> {
+    parse_bool(text).ok_or_else(|| {
+        ApiError::validation(vec![error(
             "bool_parsing",
             vec![json!("query"), json!(name)],
             "Input should be a valid boolean, unable to interpret input",
             json!(text),
-        )])),
-    }
+        )])
+    })
 }
 
 #[cfg(test)]

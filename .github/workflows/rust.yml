@@ -5,10 +5,10 @@ name: rust
 
 on:
   pull_request:
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "backend/app/migrations/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "backend/app/migrations/**", ".github/workflows/rust.yml"]
   push:
     branches: [main]
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "backend/app/migrations/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "backend/app/migrations/**", ".github/workflows/rust.yml"]
 
 permissions:
   contents: read
@@ -98,6 +98,14 @@ jobs:
           (cd backend && uv sync --locked && PYTHONPATH=. uv run --locked python ../scripts/db-roundtrip.py make "$dir")
           (cd rust && CPI_ROUNDTRIP_DIR="$dir" cargo test --locked --release -p cpi-log-lens-server --test python_roundtrip)
           (cd backend && PYTHONPATH=. uv run --locked python ../scripts/db-roundtrip.py check "$dir")
+      - name: The log list, the query API and the statistics answer like Python
+        # The contract tests for these fill the database through a fetch, which Rust cannot do yet. Instead Python
+        # answers a long list of requests about synthetic entries, and the Rust server answers the same list.
+        run: |
+          dir=$(mktemp -d)
+          (cd backend && PYTHONPATH=. uv run --locked python ../scripts/logs-differential.py make "$dir")
+          (cd backend && PYTHONPATH=. uv run --locked python ../scripts/logs-differential.py answers "$dir")
+          (cd rust && CPI_DIFF_DIR="$dir" cargo test --locked --release -p cpi-log-lens-server --test python_logs)
       - name: Contract tests against the Rust server
         working-directory: contract
         env:

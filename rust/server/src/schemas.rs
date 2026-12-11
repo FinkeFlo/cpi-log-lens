@@ -1,5 +1,6 @@
 //! Request models (`backend/app/api/schemas.py`).
 
+use crate::moment;
 use crate::repo::tenants::Details;
 use crate::validation::{Fields, Model, StringRule};
 use regex::Regex;
@@ -82,6 +83,99 @@ impl DefaultFetchConfig {
             list(&self.log_types),
             self.hours
         )
+    }
+}
+
+const ANY_TEXT: StringRule<'static> = StringRule::new(0, usize::MAX);
+
+/// A date or datetime field: absent or `null` is `None`; a value is normalized (see `moment::normalize_bound`).
+fn date_bound(fields: &mut Fields<'_>, name: &str) -> Option<Option<String>> {
+    let value = fields.optional_string(name, &ANY_TEXT)?;
+    match value.as_deref().map(moment::normalize_bound) {
+        None => Some(None),
+        Some(Ok(normalized)) => Some(Some(normalized)),
+        Some(Err(message)) => {
+            fields.reject(name, message, value.as_deref().unwrap_or(""));
+            None
+        }
+    }
+}
+
+/// The body of `POST /api/query`. Unknown fields are ignored.
+#[derive(Debug, Clone)]
+pub struct QueryRequest {
+    pub tenant: Option<String>,
+    pub level: Option<String>,
+    pub iflow: Option<String>,
+    pub grep: Option<String>,
+    pub date_from: Option<String>,
+    pub date_to: Option<String>,
+    /// As asked; the endpoint keeps it between 1 and 200.
+    pub limit: i64,
+}
+
+impl Model for QueryRequest {
+    fn parse(fields: &mut Fields<'_>) -> Option<Self> {
+        let tenant = fields.optional_string("tenant", &ANY_TEXT);
+        let level = fields.optional_string("level", &ANY_TEXT);
+        let iflow = fields.optional_string("iflow", &ANY_TEXT);
+        let grep = fields.optional_string("grep", &ANY_TEXT);
+        let date_from = date_bound(fields, "date_from");
+        let date_to = date_bound(fields, "date_to");
+        let limit = fields.integer("limit", 50, i64::MIN, i64::MAX);
+        let (tenant, level, iflow, grep, date_from, date_to, limit) =
+            (tenant?, level?, iflow?, grep?, date_from?, date_to?, limit?);
+        if let Err(message) = moment::check_range(date_from.as_deref(), date_to.as_deref()) {
+            fields.reject_model(message);
+            return None;
+        }
+        Some(Self { tenant, level, iflow, grep, date_from, date_to, limit })
+    }
+}
+
+/// The query string of `GET /api/logs`.
+#[derive(Debug, Clone)]
+pub struct LogsQuery {
+    pub tenant: Option<String>,
+    pub level: Option<String>,
+    pub iflow: Option<String>,
+    pub grep: Option<String>,
+    pub date_from: Option<String>,
+    pub date_to: Option<String>,
+    pub page: Option<i64>,
+    pub cursor: Option<String>,
+    pub at: Option<String>,
+    pub page_size: i64,
+    pub count: bool,
+}
+
+impl Model for LogsQuery {
+    fn parse(fields: &mut Fields<'_>) -> Option<Self> {
+        let tenant = fields.optional_string("tenant", &ANY_TEXT);
+        let level = fields.optional_string("level", &ANY_TEXT);
+        let iflow = fields.optional_string("iflow", &ANY_TEXT);
+        let grep = fields.optional_string("grep", &ANY_TEXT);
+        let date_from = fields.optional_string("date_from", &ANY_TEXT);
+        let date_to = fields.optional_string("date_to", &ANY_TEXT);
+        let page = fields.optional_integer("page", 1, 1_000_000);
+        // "o" + 22-character timestamp + "_" + 19 digits
+        let cursor = fields.optional_string("cursor", &StringRule::new(0, 43));
+        let at = fields.optional_string("at", &ANY_TEXT);
+        let page_size = fields.integer("page_size", 100, 1, 500);
+        let count = fields.boolean("count", true);
+        Some(Self {
+            tenant: tenant?,
+            level: level?,
+            iflow: iflow?,
+            grep: grep?,
+            date_from: date_from?,
+            date_to: date_to?,
+            page: page?,
+            cursor: cursor?,
+            at: at?,
+            page_size: page_size?,
+            count: count?,
+        })
     }
 }
 
