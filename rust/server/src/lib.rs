@@ -189,7 +189,16 @@ pub async fn serve(
     settings: Settings,
     shutdown: impl Future<Output = ()> + Send + 'static,
 ) -> Result<(), ServeError> {
-    let state = AppState::start(settings).await?;
+    serve_state(listener, AppState::start(settings).await?, shutdown).await
+}
+
+/// `serve` for a state the caller started (`AppState::start`) and keeps a clone of: the desktop app asks it whether a
+/// fetch is running before it quits, and reports a failing start itself.
+pub async fn serve_state(
+    listener: TcpListener,
+    state: AppState,
+    shutdown: impl Future<Output = ()> + Send + 'static,
+) -> Result<(), ServeError> {
     state.schedules.start().await.map_err(StartError::Schedules)?;
     let db = state.db.clone();
     let probe = state.lag.spawn_probe();
@@ -477,6 +486,23 @@ mod tests {
         assert!(answer.contains(r#""ok":true"#), "{answer}");
         stop.send(()).unwrap();
         server.await.unwrap().unwrap();
+    }
+
+    #[tokio::test]
+    async fn serve_state_serves_a_state_the_caller_keeps_looking_at() {
+        // The desktop app starts the state itself (to ask it whether a fetch runs before it quits) and serves it.
+        let env = frontend();
+        let state = env.state(&[]).await;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(serve_state(listener, state.clone(), async {
+            let _ = stopped.await;
+        }));
+        assert!(!state.fetch.is_running());
+        stop.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(15), server).await.expect("the server stops").unwrap().unwrap();
+        let reopened = env.state(&[]).await; // the database was closed: the file can be opened again
+        reopened.db.close(Duration::from_secs(1)).await;
     }
 
     #[tokio::test]

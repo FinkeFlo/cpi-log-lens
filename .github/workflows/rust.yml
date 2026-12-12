@@ -184,6 +184,32 @@ jobs:
         working-directory: rust
         run: cargo test --locked --release -p cpi-log-lens-server --test scale -- --ignored --nocapture
 
+  desktop:
+    # The desktop app (rust/desktop, Tauri) exists on macOS and Windows only: on Linux the crate is just its logic (the
+    # Tauri dependencies are target-specific, see rust/desktop/Cargo.toml), which the jobs above test with the rest. Here
+    # the window code is linted and built, unbundled and unsigned. A bundle (`cargo tauri build`), signing and the
+    # release attachment need the maintainer's go (plan, phase 8).
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal --component clippy --no-self-update
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+      - name: Lint
+        run: cargo clippy --locked -p cpi-log-lens-desktop --all-targets -- -D warnings
+      - name: Build
+        run: cargo build --locked -p cpi-log-lens-desktop
+
   portable:
     # Windows and macOS build and test early: the desktop app ships there.
     strategy:
