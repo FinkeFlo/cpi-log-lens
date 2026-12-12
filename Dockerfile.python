@@ -1,5 +1,7 @@
-# CPI Log Lens — production image. Build context is the repository root:
-#   docker build -t cpi-log-lens .
+# CPI Log Lens — the PYTHON image: the escape hatch while the default image (Dockerfile) is the Rust server.
+# It stays buildable and is smoke-tested in CI until the Python backend is removed (phase 9 of
+# docs/superpowers/specs/2026-12-10-desktop-app-design.md). Build context is the repository root:
+#   docker build -f Dockerfile.python -t cpi-log-lens:python .
 ARG PYTHON_VERSION=3.12
 
 # uv installs the locked dependencies (backend/uv.lock); pinned, kept current by Dependabot.

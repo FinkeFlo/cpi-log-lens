@@ -1,4 +1,5 @@
-# Allow-list: only what the image needs is sent to the Docker build.
+# Allow-list for Dockerfile.python (the Python image): only what the image needs is sent to the Docker build.
+# BuildKit reads this file instead of .dockerignore for builds of Dockerfile.python (Dockerfile has its own).
 *
 !backend/app/
 !backend/pyproject.toml
