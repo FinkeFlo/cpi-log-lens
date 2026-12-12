@@ -1,6 +1,7 @@
 //! Request models (`backend/app/api/schemas.py`).
 
 use crate::moment;
+use crate::repo::schedules::Definition;
 use crate::repo::tenants::Details;
 use crate::validation::{Fields, Model, StringRule};
 use regex::Regex;
@@ -111,6 +112,29 @@ impl DefaultFetchConfig {
             list(&self.log_types),
             self.hours
         )
+    }
+}
+
+/// The longest interval of a schedule: a week.
+pub const MAX_INTERVAL_MINUTES: i64 = 7 * 24 * 60;
+
+/// The body of a schedule: create and update take the same fields. A name is required; the rest has defaults.
+impl Model for Definition {
+    fn parse(fields: &mut Fields<'_>) -> Option<Self> {
+        let name = fields.string("name", &StringRule::new(1, 100));
+        let tenants = fields.list("tenants", &["all"], None);
+        let log_types = fields.list("log_types", &["trace", "http"], Some(&LOG_TYPES));
+        let hours = fields.integer("hours", 1, 0, MAX_HOURS); // the range every run fetches; 0 = all there is
+        let interval_minutes = fields.integer("interval_minutes", 15, 5, MAX_INTERVAL_MINUTES);
+        let enabled = fields.boolean("enabled", true);
+        Some(Self {
+            name: name?,
+            tenants: tenants?,
+            log_types: log_types?,
+            hours: hours?,
+            interval_minutes: interval_minutes?,
+            enabled: enabled?,
+        })
     }
 }
 
@@ -325,6 +349,55 @@ mod tests {
             let errors = parse::<DefaultFetchConfig>(&body).unwrap_err();
             assert!(errors.iter().all(|e| e["loc"][1] == field), "{body}: {errors:?}");
         }
+    }
+
+    #[test]
+    fn a_schedule_has_defaults_and_limits() {
+        let schedule: Definition = parse(&json!({"name": "nightly"})).unwrap();
+        assert_eq!(
+            schedule,
+            Definition {
+                name: "nightly".into(),
+                tenants: vec!["all".into()],
+                log_types: vec!["trace".into(), "http".into()],
+                hours: 1,
+                interval_minutes: 15,
+                enabled: true,
+            }
+        );
+        let schedule: Definition = parse(&json!({
+            "name": "n", "tenants": ["a"], "log_types": ["http"], "hours": 0, "interval_minutes": 5, "enabled": false,
+        }))
+        .unwrap();
+        assert_eq!(
+            (schedule.tenants, schedule.log_types, schedule.hours, schedule.interval_minutes, schedule.enabled),
+            (vec!["a".to_owned()], vec!["http".to_owned()], 0, 5, false)
+        );
+        let longest = json!({"name": "x".repeat(100), "hours": 24 * 365, "interval_minutes": 7 * 24 * 60});
+        assert!(parse::<Definition>(&longest).is_ok());
+    }
+
+    #[test]
+    fn an_invalid_schedule_names_the_field() {
+        for (body, field) in [
+            (json!({}), "name"),
+            (json!({"name": ""}), "name"),
+            (json!({"name": "n".repeat(101)}), "name"),
+            (json!({"name": "x", "tenants": []}), "tenants"),
+            (json!({"name": "x", "log_types": []}), "log_types"),
+            (json!({"name": "x", "log_types": ["debug"]}), "log_types"),
+            (json!({"name": "x", "hours": -1}), "hours"),
+            (json!({"name": "x", "hours": 24 * 365 + 1}), "hours"),
+            (json!({"name": "x", "interval_minutes": 4}), "interval_minutes"),
+            (json!({"name": "x", "interval_minutes": 7 * 24 * 60 + 1}), "interval_minutes"),
+            (json!({"name": "x", "interval_minutes": "often"}), "interval_minutes"),
+            (json!({"name": "x", "enabled": "maybe"}), "enabled"),
+        ] {
+            let errors = parse::<Definition>(&body).unwrap_err();
+            assert!(!errors.is_empty() && errors.iter().all(|e| e["loc"][1] == field), "{body}: {errors:?}");
+        }
+        let errors = parse::<Definition>(&json!({"name": "", "interval_minutes": 1})).unwrap_err();
+        assert_eq!(errors.len(), 2, "every wrong field is reported: {errors:?}");
     }
 
     #[test]

@@ -9,7 +9,7 @@ implementation of the API:
     CONTRACT_SERVER_CWD   working directory of that command. Default: ../backend
     CONTRACT_SCOPE_FILE   optional: a text file with one test id prefix per line (`#` starts a comment). Only
                           tests whose id starts with one of them run. For a server that does not implement
-                          the whole API yet; see rust-scope.txt. Without it, everything runs.
+                          the whole API yet. Without it, everything runs.
 
 The server is configured only through environment variables (the names the README documents):
 DB_PATH, LOGS_DIR, BACKUP_DIR, TENANTS_CONFIG, LOG_LEVEL, ... Every test module gets a server with

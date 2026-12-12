@@ -1,8 +1,9 @@
 //! History of fetch jobs (`backend/app/repositories/fetch_runs.py`).
 
 use crate::moment::{self, Stamp};
-use duckdb::{Connection, OptionalExt, Row, params};
+use duckdb::{Connection, OptionalExt, Row, params, params_from_iter};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 
 /// The newest runs that are kept; older ones are deleted when a run starts.
 pub const KEEP_RUNS: i64 = 1000;
@@ -62,9 +63,7 @@ pub fn update(conn: &Connection, id: &str, counters: &Counters, end: Option<(&st
 
 /// A time as the API shows it: UTC with an offset, a fraction only when there is one (Python's `isoformat()`).
 fn utc_text(micros: Option<i64>) -> Value {
-    micros
-        .and_then(moment::from_micros)
-        .map_or(Value::Null, |stamp| Value::from(format!("{}+00:00", moment::iso_t(stamp))))
+    micros.and_then(moment::from_micros).map_or(Value::Null, |stamp| Value::from(moment::iso_utc(stamp)))
 }
 
 fn as_json(row: &Row<'_>) -> duckdb::Result<Value> {
@@ -96,6 +95,21 @@ pub fn list(conn: &Connection, limit: i64) -> duckdb::Result<Vec<Value>> {
 
 pub fn get(conn: &Connection, id: &str) -> duckdb::Result<Option<Value>> {
     conn.query_row(&format!("SELECT {COLUMNS} FROM fetch_runs WHERE id = ?"), params![id], as_json).optional()
+}
+
+/// The newest run of each of the given triggers that has one, by trigger.
+pub fn latest_by_trigger(conn: &Connection, triggers: &[String]) -> duckdb::Result<HashMap<String, Value>> {
+    if triggers.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let marks = vec!["?"; triggers.len()].join(", ");
+    let sql = format!(
+        "SELECT {COLUMNS} FROM fetch_runs WHERE trigger IN ({marks}) \
+         QUALIFY row_number() OVER (PARTITION BY trigger ORDER BY started_at DESC) = 1"
+    );
+    let runs =
+        conn.prepare(&sql)?.query_map(params_from_iter(triggers), as_json)?.collect::<duckdb::Result<Vec<_>>>()?;
+    Ok(runs.into_iter().filter_map(|run| Some((run.get("trigger")?.as_str()?.to_owned(), run))).collect())
 }
 
 /// Runs still marked running were cut off by a stop or crash of the app: they are marked interrupted. Returns how
@@ -216,6 +230,26 @@ mod tests {
         let conn = history();
         insert(&conn, "r1", "manual", "{broken", at("2026-03-02 14:05:09")).unwrap();
         assert!(get(&conn, "r1").is_err());
+    }
+
+    #[test]
+    fn the_latest_run_of_each_trigger_is_found() {
+        let conn = history();
+        for (id, trigger, start) in [
+            ("r0", "schedule:a", "2026-01-15 08:00:00"),
+            ("r1", "schedule:b", "2026-01-15 08:01:00"),
+            ("r2", "schedule:a", "2026-01-15 08:02:00"),
+            ("r3", "manual", "2026-01-15 08:03:00"),
+        ] {
+            insert(&conn, id, trigger, r#"{"hours":1}"#, at(start)).unwrap();
+        }
+        let wanted: Vec<String> = ["schedule:a", "schedule:b", "schedule:c"].map(String::from).to_vec();
+        let latest = latest_by_trigger(&conn, &wanted).unwrap();
+        let ids: std::collections::BTreeMap<_, _> =
+            latest.iter().map(|(trigger, run)| (trigger.as_str(), run["id"].as_str().unwrap())).collect();
+        assert_eq!(ids, [("schedule:a", "r2"), ("schedule:b", "r1")].into());
+        assert_eq!(latest["schedule:a"]["params"], json!({"hours": 1}));
+        assert!(latest_by_trigger(&conn, &[]).unwrap().is_empty());
     }
 
     #[test]

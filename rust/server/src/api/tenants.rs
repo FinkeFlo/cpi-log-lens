@@ -75,6 +75,7 @@ async fn remove(
         state.db.read(move |conn| repo::get(conn, &id)).await?.ok_or_else(not_found)?;
     }
     let deleted = service::delete(&state, &tenant_id, purge).await?;
+    state.schedules.reload().await?; // the schedules may have lost a tenant, or gone
     Ok(Json(json!({
         "ok": true,
         "deleted_entries": deleted.entries,

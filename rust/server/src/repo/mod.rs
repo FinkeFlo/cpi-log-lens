@@ -4,5 +4,6 @@
 pub mod fetch_runs;
 pub mod file_imports;
 pub mod logs;
+pub mod schedules;
 pub mod settings;
 pub mod tenants;

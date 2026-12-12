@@ -41,6 +41,7 @@ pub struct AppState {
     pub stats: Arc<services::stats::StatsCache>,
     pub cpi: Arc<cpi::CpiAccess>,
     pub fetch: Arc<services::fetch::FetchService>,
+    pub schedules: Arc<services::scheduler::ScheduleService>,
 }
 
 /// Why the app could not start.
@@ -54,6 +55,8 @@ pub enum StartError {
     Task(String),
     #[error("cannot seed the tenants: {0}")]
     Seed(#[from] db::DbError),
+    #[error("cannot load the schedules: {0}")]
+    Schedules(db::DbError),
 }
 
 impl AppState {
@@ -91,7 +94,14 @@ impl AppState {
             Arc::clone(&stats),
             Arc::clone(&cpi),
         ));
-        Ok(Self { settings, lag: Arc::new(LoopLag::default()), db, stats, cpi, fetch })
+        let schedules = Arc::new(services::scheduler::ScheduleService::new(
+            db.clone(),
+            Arc::clone(&settings),
+            Arc::clone(&stats),
+            Arc::clone(&fetch),
+            services::scheduler::Clock::system(),
+        ));
+        Ok(Self { settings, lag: Arc::new(LoopLag::default()), db, stats, cpi, fetch, schedules })
     }
 }
 
@@ -165,6 +175,13 @@ pub enum ServeError {
     Io(#[from] std::io::Error),
 }
 
+/// What runs by itself stops first: nothing starts a fetch any more, and then a running one is stopped (its progress
+/// streams would keep the server from ever stopping).
+async fn stop_background(state: &AppState) {
+    state.schedules.shutdown();
+    state.fetch.shutdown().await;
+}
+
 /// Starts the app and serves on `listener` until `shutdown` completes. Then running requests finish and the
 /// database is checkpointed and closed.
 pub async fn serve(
@@ -173,14 +190,14 @@ pub async fn serve(
     shutdown: impl Future<Output = ()> + Send + 'static,
 ) -> Result<(), ServeError> {
     let state = AppState::start(settings).await?;
+    state.schedules.start().await.map_err(StartError::Schedules)?;
     let db = state.db.clone();
     let probe = state.lag.spawn_probe();
     tracing::info!(target: "cpi", "listening on http://{}", listener.local_addr()?);
-    // A running fetch is stopped first: its progress streams would keep the server from ever stopping.
-    let fetch = Arc::clone(&state.fetch);
+    let background = state.clone();
     let stop = async move {
         shutdown.await;
-        fetch.shutdown().await;
+        stop_background(&background).await;
     };
     let result = axum::serve(listener, router(state)).with_graceful_shutdown(stop).await;
     probe.abort();
@@ -330,9 +347,9 @@ mod tests {
         let (status, headers, _) = call(&app, "GET", "/healthz", &evil).await;
         assert_eq!(status, StatusCode::OK);
         assert!(!headers.contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN));
-        // the app's own origin and requests without an origin pass the guard (the route does not exist yet: schedules come with phase 5)
+        // the app's own origin and requests without an origin pass the guard and reach the route (no body is a 422)
         for origin in [&[("origin", "http://localhost:8080")][..], &[][..]] {
-            assert_eq!(call(&app, "POST", "/api/schedules", origin).await.0, StatusCode::METHOD_NOT_ALLOWED);
+            assert_eq!(call(&app, "POST", "/api/schedules", origin).await.0, StatusCode::UNPROCESSABLE_ENTITY);
         }
         let (status, ..) = call(&app, "OPTIONS", "/api/schedules", &evil).await;
         assert_ne!(status, StatusCode::FORBIDDEN);
@@ -352,7 +369,7 @@ mod tests {
         let (status, headers, _) = call(&app, "OPTIONS", "/healthz", &preflight).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(headers[header::ACCESS_CONTROL_ALLOW_ORIGIN], "https://ui.example.com");
-        assert_eq!(call(&app, "POST", "/api/schedules", &ui).await.0, StatusCode::METHOD_NOT_ALLOWED); // passes the guard
+        assert_eq!(call(&app, "POST", "/api/schedules", &ui).await.0, StatusCode::UNPROCESSABLE_ENTITY); // passes the guard
         let (status, ..) = call(&app, "POST", "/api/schedules", &[("origin", "https://evil.example")]).await;
         assert_eq!(status, StatusCode::FORBIDDEN);
         let (_, headers, _) = call(&app, "GET", "/healthz", &[("origin", "https://evil.example")]).await;
@@ -463,6 +480,54 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn stopping_the_background_stops_the_schedules() {
+        let env = frontend();
+        let state = env.state(&[]).await;
+        assert!(!state.schedules.is_running(), "not before the server starts them");
+        state.schedules.start().await.unwrap();
+        assert!(state.schedules.is_running());
+        stop_background(&state).await;
+        assert!(!state.schedules.is_running());
+        state.db.close(Duration::from_secs(1)).await;
+    }
+
+    #[tokio::test]
+    async fn serve_starts_the_schedules_that_are_stored() {
+        use crate::repo::schedules::{self, Definition};
+        let env = frontend();
+        let first = env.state(&[]).await;
+        let schedule = Definition {
+            name: "stored".into(),
+            tenants: vec!["all".into()], // there is no tenant: the run fails, which is enough to see that it ran
+            log_types: vec!["trace".into()],
+            hours: 1,
+            interval_minutes: 500,
+            enabled: true,
+        };
+        first.db.write(move |conn| schedules::create(conn, "s1", &schedule)).await.unwrap();
+        first.db.close(Duration::from_secs(2)).await;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(serve(listener, env.settings(&[]), async {
+            let _ = stopped.await;
+        }));
+        let http = reqwest::Client::builder().no_proxy().build().unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(20);
+        loop {
+            let runs = http.get(format!("{base}/api/fetch/runs")).send().await.unwrap().text().await.unwrap();
+            if runs.contains(r#""trigger":"schedule:s1""#) {
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline, "the schedule did not run: {runs}");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        stop.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(15), server).await.expect("the server stops").unwrap().unwrap();
+    }
+
+    #[tokio::test]
     async fn stopping_the_server_stops_a_running_fetch_and_ends_its_stream() {
         use crate::cpi::fake::{FakeCpi, FakeFile};
         use crate::repo::tenants::{self, Details};
@@ -511,7 +576,7 @@ mod tests {
         stop.send(()).unwrap();
         tokio::time::timeout(Duration::from_secs(15), server).await.expect("the server stops").unwrap().unwrap();
         let events = tokio::time::timeout(Duration::from_secs(5), watcher).await.unwrap().unwrap();
-        assert!(events.contains(r#""type":"cancelled""#), "{events}");
+        assert!(events.contains(r#""type": "cancelled""#), "{events}");
 
         let second = env.state(&[]).await;
         let status: String =

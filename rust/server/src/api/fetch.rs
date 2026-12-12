@@ -35,17 +35,22 @@ pub fn routes() -> Router<AppState> {
         .route("/api/fetch/default-config", get(get_default_config).put(set_default_config))
 }
 
-/// Starts a job and answers with its id; a job that runs already answers 409 with the id of the running one.
-async fn start_job(state: &AppState, params: FetchParams, trigger: &str) -> Result<Json<Value>, ApiError> {
-    match state.fetch.start(params, trigger).await {
-        Ok(job) => Ok(Json(json!({ "ok": true, "job_id": job.id }))),
-        Err(StartError::AlreadyRunning(running)) => {
+/// Why a job did not start: one that runs already is a 409 with the id of the running one.
+pub(super) fn start_error(error: StartError) -> ApiError {
+    match error {
+        StartError::AlreadyRunning(running) => {
             let mut extra = Map::new();
             extra.insert("job_id".into(), Value::from(running.id.clone()));
-            Err(ApiError::conflict("A fetch is already running.", extra))
+            ApiError::conflict("A fetch is already running.", extra)
         }
-        Err(StartError::Db(e)) => Err(e.into()),
+        StartError::Db(e) => e.into(),
     }
+}
+
+/// Starts a job and answers with its id; a job that runs already answers 409 with the id of the running one.
+async fn start_job(state: &AppState, params: FetchParams, trigger: &str) -> Result<Json<Value>, ApiError> {
+    let job = state.fetch.start(params, trigger).await.map_err(start_error)?;
+    Ok(Json(json!({ "ok": true, "job_id": job.id })))
 }
 
 /// Creates the demo tenant (if needed) and imports the bundled sample logs.
@@ -91,8 +96,72 @@ async fn stream(State(state): State<AppState>) -> Response {
     sse(state.fetch.events(), KEEPALIVE)
 }
 
+/// An event as Python's `json.dumps` writes it: `, ` and `: ` between the items, and only ASCII. Clients parse it, so
+/// either way is JSON; the contract suite pins the text.
+fn python_json(value: &Value) -> String {
+    let mut out = String::new();
+    write_json(value, &mut out);
+    out
+}
+
+fn write_json(value: &Value, out: &mut String) {
+    match value {
+        Value::String(text) => write_string(text, out),
+        Value::Array(items) => {
+            out.push('[');
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    out.push_str(", ");
+                }
+                write_json(item, out);
+            }
+            out.push(']');
+        }
+        Value::Object(fields) => {
+            out.push('{');
+            for (index, (name, item)) in fields.iter().enumerate() {
+                if index > 0 {
+                    out.push_str(", ");
+                }
+                write_string(name, out);
+                out.push_str(": ");
+                write_json(item, out);
+            }
+            out.push('}');
+        }
+        plain => out.push_str(&plain.to_string()),
+    }
+}
+
+/// A string with everything but printable ASCII escaped (`ensure_ascii`), characters beyond U+FFFF as surrogate pairs.
+fn write_string(text: &str, out: &mut String) {
+    use std::fmt::Write;
+    out.push('"');
+    for ch in text.chars() {
+        let code = u32::from(ch);
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            ' '..='~' => out.push(ch),
+            _ if code > 0xFFFF => {
+                let offset = code - 0x10000;
+                let _ = write!(out, "\\u{:04x}\\u{:04x}", 0xD800 + (offset >> 10), 0xDC00 + (offset & 0x3FF));
+            }
+            _ => {
+                let _ = write!(out, "\\u{code:04x}");
+            }
+        }
+    }
+    out.push('"');
+}
+
 fn sse(events: BoxStream<'static, Value>, keepalive: Duration) -> Response {
-    let events = events.map(|event| Ok::<_, Infallible>(Event::default().data(event.to_string())));
+    let events = events.map(|event| Ok::<_, Infallible>(Event::default().data(python_json(&event))));
     let mut response =
         Sse::new(events).keep_alive(KeepAlive::new().interval(keepalive).text("keepalive")).into_response();
     // Proxies must not hold events back.
@@ -412,7 +481,24 @@ mod tests {
         let bytes = http_body_util::BodyExt::collect(response.into_body()).await.unwrap().to_bytes();
         let text = String::from_utf8(bytes.to_vec()).unwrap();
         assert!(text.contains(": keepalive\n\n"), "{text:?}");
-        assert!(text.ends_with("data: {\"type\":\"done\"}\n\n"), "{text:?}");
+        assert!(text.ends_with("data: {\"type\": \"done\"}\n\n"), "{text:?}");
+    }
+
+    #[test]
+    fn events_are_written_the_way_pythons_json_dumps_writes_them() {
+        assert_eq!(python_json(&json!({"type": "idle"})), r#"{"type": "idle"}"#);
+        assert_eq!(
+            python_json(&json!({"a": [1, 2.5, true, null], "b": {"c": "d"}, "e": [], "f": {}})),
+            r#"{"a": [1, 2.5, true, null], "b": {"c": "d"}, "e": [], "f": {}}"#
+        );
+        assert_eq!(
+            python_json(&json!("quote \" backslash \\ \n \r \t \u{8} \u{c} \u{1} \u{7f}")),
+            r#""quote \" backslash \\ \n \r \t \b \f \u0001 \u007f""#
+        );
+        assert_eq!(python_json(&json!("é ü 日本 😀")), r#""\u00e9 \u00fc \u65e5\u672c \ud83d\ude00""#);
+        assert_eq!(python_json(&json!({"é": 1})), r#"{"\u00e9": 1}"#);
+        let value = json!({"msg": "Couldn't list: é", "n": [1, {"x": [2]}]});
+        assert_eq!(serde_json::from_str::<Value>(&python_json(&value)).unwrap(), value, "it stays JSON");
     }
 
     #[tokio::test]

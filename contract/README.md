@@ -25,11 +25,10 @@ another implementation, say how to start it:
 CONTRACT_SERVER_CMD="/path/to/server --port {port}" CONTRACT_SERVER_CWD=/some/dir uv run --locked pytest
 ```
 
-`CONTRACT_SCOPE_FILE=rust-scope.txt` runs only the tests listed there (one test id prefix per line). The Rust
-server implements the API phase by phase, and CI runs the part that exists; the file shrinks to nothing when the
-Rust server passes everything. Stateless tests use the `client` fixture, so they run against a server that does not
-have tenants or a database yet. With a scope file, the reset between tests of the `api` fixture skips the
-endpoints a server does not have yet (404 or 405).
+The Rust server passes the whole suite, and CI runs all of it. While a new implementation does not have the whole
+API yet, `CONTRACT_SCOPE_FILE=some-scope.txt` runs only the tests listed there (one test id prefix per line); stateless
+tests use the `client` fixture, so they run against a server that does not have tenants or a database yet, and with a
+scope file the reset between tests of the `api` fixture skips the endpoints a server does not have yet (404 or 405).
 
 `{port}` is replaced by a free loopback port. The command must run the server itself, not a wrapper that
 would outlive a signal. The tests stop it with `SIGTERM` (and kill it with `SIGKILL` for the crash tests).
