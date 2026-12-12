@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.3.0](https://github.com/FinkeFlo/cpi-log-lens/compare/v0.2.0...v0.3.0) (2026-12-12)
+
+
+### Features
+
+* **rust:** connection tests of tenants (phase 4d) ([#85](https://github.com/FinkeFlo/cpi-log-lens/issues/85)) ([c3b4df2](https://github.com/FinkeFlo/cpi-log-lens/commit/c3b4df28e427457c4a54953b3effe5be2e6f9f80))
+* **rust:** CPI client, readable errors and a fake CPI server (phase 4b) ([#83](https://github.com/FinkeFlo/cpi-log-lens/issues/83)) ([5906bb0](https://github.com/FinkeFlo/cpi-log-lens/commit/5906bb0dd23e726065577996f2b523d3d1c6e263))
+* **rust:** database administration (phase 3d) ([#81](https://github.com/FinkeFlo/cpi-log-lens/issues/81)) ([4008b9a](https://github.com/FinkeFlo/cpi-log-lens/commit/4008b9a57a12807d4bb962e0e742168bd1c0347b))
+* **rust:** database layer with writer thread, read pool, migrations, storage upgrade and backups ([#77](https://github.com/FinkeFlo/cpi-log-lens/issues/77)) ([183ab6a](https://github.com/FinkeFlo/cpi-log-lens/commit/183ab6aead3e35b1d02e143643ffe97c1d4ac943))
+* **rust:** fetch service, SSE stream, run history and demo tenant (phase 4c) ([#84](https://github.com/FinkeFlo/cpi-log-lens/issues/84)) ([35012cb](https://github.com/FinkeFlo/cpi-log-lens/commit/35012cbc17830ae6ae341eb283a0395199dbc332))
+* **rust:** log list, query API and statistics (phase 3c) ([#80](https://github.com/FinkeFlo/cpi-log-lens/issues/80)) ([96b32bc](https://github.com/FinkeFlo/cpi-log-lens/commit/96b32bc75b61daace807bbd0dfa3e8f699c449f5))
+* **rust:** log parser and importer with offset dedup (phase 4a) ([#82](https://github.com/FinkeFlo/cpi-log-lens/issues/82)) ([e033a1b](https://github.com/FinkeFlo/cpi-log-lens/commit/e033a1bd29e378c7b7715c99d169d3e5b0612cba))
+* **rust:** parity gate, browser journey, axe audit and scale test against the Rust server (phase 6) ([#87](https://github.com/FinkeFlo/cpi-log-lens/issues/87)) ([060a606](https://github.com/FinkeFlo/cpi-log-lens/commit/060a6062f13201c6da54ec4a3d684ffefe048757))
+* **rust:** schedules, retention and the lifecycle (phase 5) ([#86](https://github.com/FinkeFlo/cpi-log-lens/issues/86)) ([f02e325](https://github.com/FinkeFlo/cpi-log-lens/commit/f02e325c19f17cd6930e33d6cc4045d36d89607e))
+* **rust:** tenants, the seed file and the fetch form default ([#78](https://github.com/FinkeFlo/cpi-log-lens/issues/78)) ([01f82c9](https://github.com/FinkeFlo/cpi-log-lens/commit/01f82c91a49f4880adad5965523e0bee5991f398))
+* **rust:** workspace skeleton with config, logging, health, static files and network guards ([#75](https://github.com/FinkeFlo/cpi-log-lens/issues/75)) ([7177327](https://github.com/FinkeFlo/cpi-log-lens/commit/7177327033348647d2efda765b0f9601036de3da))
+* **ui:** add product design system ([#37](https://github.com/FinkeFlo/cpi-log-lens/issues/37)) ([d5209f7](https://github.com/FinkeFlo/cpi-log-lens/commit/d5209f7b338ad0bd72e2d14676af5d5f5e62127b))
+* **ui:** add shareable browse filters ([#38](https://github.com/FinkeFlo/cpi-log-lens/issues/38)) ([0502f2c](https://github.com/FinkeFlo/cpi-log-lens/commit/0502f2c8209d392d79dbafe8f1c119b913fa42c8))
+* **ui:** add states, log detail drawer and per-tenant fetch progress ([#40](https://github.com/FinkeFlo/cpi-log-lens/issues/40)) ([8c6beb8](https://github.com/FinkeFlo/cpi-log-lens/commit/8c6beb83a3aae63b5c0720d4d706bb860915cfa0))
+* **ui:** easier schedules and connection test in the tenant dialog ([#41](https://github.com/FinkeFlo/cpi-log-lens/issues/41)) ([e495a62](https://github.com/FinkeFlo/cpi-log-lens/commit/e495a622d3522a6f6d3b75d697639dfe75774976))
+* **ui:** improve accessibility and mobile layout ([#39](https://github.com/FinkeFlo/cpi-log-lens/issues/39)) ([a9f0127](https://github.com/FinkeFlo/cpi-log-lens/commit/a9f0127723646b5a508ba7d49d999d83e110ac1b))
+* **ui:** page the log list with newer and older and jump to a time ([#42](https://github.com/FinkeFlo/cpi-log-lens/issues/42)) ([24b0a57](https://github.com/FinkeFlo/cpi-log-lens/commit/24b0a572c5d49fe797acf867c08827513b0ffc9e))
+
+
+### Bug Fixes
+
+* **api:** treat % and _ in the iflow and text filters as ordinary characters ([#65](https://github.com/FinkeFlo/cpi-log-lens/issues/65)) ([37ea5b0](https://github.com/FinkeFlo/cpi-log-lens/commit/37ea5b0f7aa0dee148ff87e826c840c501c1a32e))
+* **ui:** correct stats counts ([#31](https://github.com/FinkeFlo/cpi-log-lens/issues/31)) ([eb01a5e](https://github.com/FinkeFlo/cpi-log-lens/commit/eb01a5e815d1eae432ee2c80a67109746e48d2fd))
+* **ui:** remember the Fetch selection across reloads ([#66](https://github.com/FinkeFlo/cpi-log-lens/issues/66)) ([270c029](https://github.com/FinkeFlo/cpi-log-lens/commit/270c02930a04a2409a1321a3ea75ffb76b4c6907))
+
+
+### Build and Dependencies
+
+* **deps:** bump astral-sh/setup-uv from 10.2.0 to 10.4.2 ([#60](https://github.com/FinkeFlo/cpi-log-lens/issues/60)) ([aa712ac](https://github.com/FinkeFlo/cpi-log-lens/commit/aa712ac28e17140b4e50928371edf9e93b4a6450))
+* **deps:** bump astral-sh/uv from 0.12.21 to 0.13.13 ([#61](https://github.com/FinkeFlo/cpi-log-lens/issues/61)) ([c6bf5c9](https://github.com/FinkeFlo/cpi-log-lens/commit/c6bf5c971602b635c789b839de5758832aac2576))
+* **deps:** bump the python-minor-and-patch group across 1 directory with 8 updates ([#59](https://github.com/FinkeFlo/cpi-log-lens/issues/59)) ([368c79e](https://github.com/FinkeFlo/cpi-log-lens/commit/368c79e7a18f4e0639949cbbbdc7517b23bc769c))
+* **ui:** compile Tailwind and daisyUI CSS ([#35](https://github.com/FinkeFlo/cpi-log-lens/issues/35)) ([44320d3](https://github.com/FinkeFlo/cpi-log-lens/commit/44320d34e4b587b09954418c5f6581a9c3d16777))
+
+
+### Documentation
+
+* make test-first development a binding rule ([#62](https://github.com/FinkeFlo/cpi-log-lens/issues/62)) ([f552de5](https://github.com/FinkeFlo/cpi-log-lens/commit/f552de53397e9cfd7c1773f7da2e575a07d114c3))
+* plan for a native desktop app with a Rust backend, and the phase 1 spike report ([#74](https://github.com/FinkeFlo/cpi-log-lens/issues/74)) ([6fe5075](https://github.com/FinkeFlo/cpi-log-lens/commit/6fe5075c55fb6ed694c9c29ac55335956df325bf))
+
 ## [0.2.0](https://github.com/FinkeFlo/cpi-log-lens/compare/v0.1.1...v0.2.0) (2026-10-01)
 
 
