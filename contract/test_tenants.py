@@ -137,6 +137,31 @@ def test_an_empty_or_masked_secret_keeps_the_stored_one(api, cpi, secret):
     assert api.post("/api/tenants/mock/test").json()["ok"] is True
 
 
+@pytest.mark.parametrize("secret", ["", MASK])
+@pytest.mark.parametrize("field", ["api_url", "oauth_url"])
+def test_a_blank_or_masked_secret_is_not_kept_when_the_urls_change(api, field, secret):
+    api.add_tenant(tenant_body())
+    changed = tenant_body(name="Renamed", client_secret=secret, **{field: "https://elsewhere.example.com/x"})
+    res = api.put("/api/tenants/acme", json=changed)
+    body = assert_error(res, 422)
+    assert body["detail"].startswith("Enter the client secret to save changed URLs")
+    # Nothing changed, not even the name.
+    (tenant,) = api.get("/api/tenants").json()
+    assert (tenant["name"], tenant["api_url"], tenant["oauth_url"]) == (
+        "Acme",
+        "https://acme.example.com",
+        "https://acme.example.com/oauth/token",
+    )
+
+
+@pytest.mark.parametrize("secret", ["", MASK])
+def test_a_blank_or_masked_secret_is_accepted_for_the_saved_urls(api, secret):
+    api.add_tenant(tenant_body())
+    res = api.put("/api/tenants/acme", json=tenant_body(name="Renamed", client_secret=secret))
+    assert res.status_code == 200
+    assert api.get("/api/tenants").json()[0]["name"] == "Renamed"
+
+
 def test_a_new_secret_replaces_the_stored_one(api, cpi):
     cpi.credentials = ("client", "secret")
     api.add_tenant(cpi.tenant("mock"))

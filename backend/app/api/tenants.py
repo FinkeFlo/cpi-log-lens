@@ -44,8 +44,13 @@ async def update_tenant(tenant_id: str, body: TenantCreate, db: DbDep):
         raise HTTPException(404, "Tenant not found")
     # Keep existing secret if an empty or masked value is submitted —
     # the edit form never pre-fills the stored secret.
+    # The stored secret is only ever sent to the saved URLs, so it is not kept for other ones.
     secret = body.client_secret
     if not secret or set(secret) == {"•"}:
+        if (existing["api_url"], existing["oauth_url"]) != (body.api_url, body.oauth_url):
+            raise HTTPException(
+                422, "Enter the client secret to save changed URLs: the saved secret is only sent to the saved URLs."
+            )
         secret = existing["client_secret"]
     await tenants_repo.upsert_tenant(
         db,
