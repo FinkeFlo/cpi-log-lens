@@ -145,6 +145,7 @@ async fn import_memory_is_bounded_and_queries_stay_fast() {
             // The file is read in batches: memory must not grow with the file size.
             assert!(growth < MAX_GROWTH_MB, "importing a {size_mb:.0} MB file raised peak memory by {growth:.0} MB");
         }
+        _ if cfg!(target_os = "linux") => panic!("the peak memory cannot be read from /proc/self/status"),
         _ => println!("  peak memory: not measured here (no /proc/self/status)"),
     }
 

@@ -6,10 +6,10 @@ name: rust
 
 on:
   pull_request:
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
   push:
     branches: [main]
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
 
 permissions:
   contents: read
@@ -137,6 +137,9 @@ jobs:
       - name: Build the server
         working-directory: rust
         run: cargo build --locked --release --package cpi-log-lens
+      - name: Build the UI stylesheet
+        # Not in git (the Docker build makes it too): without it the pages would be audited unstyled.
+        run: scripts/build-css.sh
       - uses: actions/setup-node@v7
         with:
           node-version: 24
