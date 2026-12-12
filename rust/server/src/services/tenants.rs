@@ -1,10 +1,14 @@
 //! Seeding tenants from `TENANTS_CONFIG` and deleting tenants (`backend/app/services/tenants.py`).
 
 use crate::config::{SeedMode, Settings};
+use crate::cpi::CpiAccess;
+use crate::cpi::client::ClientOptions;
+use crate::cpi::errors::{CpiError, CpiProblem, Step, describe};
 use crate::db::{Database, DbError};
-use crate::repo::tenants::{self, Deleted, Details};
+use crate::repo::tenants::{self, Deleted, Details, Tenant};
 use serde_json::Value;
 use std::path::Path;
+use std::time::Duration;
 
 const TARGET: &str = "cpi";
 
@@ -128,6 +132,55 @@ pub async fn delete(state: &crate::AppState, id: &str, purge: bool) -> Result<De
         deleted.schedules_deleted,
     );
     Ok(deleted)
+}
+
+/// What a successful connection test found.
+#[derive(Debug)]
+pub struct Check {
+    /// The OAuth access token. Callers show at most its first characters, never all of it.
+    pub token: String,
+    /// The number of trace log files the API lists.
+    pub trace_files: usize,
+}
+
+/// A failed connection test: the step that failed and why, for people.
+#[derive(Debug)]
+pub struct Failed {
+    pub step: Step,
+    pub problem: CpiProblem,
+}
+
+/// The test gives up sooner than a fetch does, and tries each request once: someone is waiting for the answer.
+fn connection_options() -> ClientOptions {
+    ClientOptions {
+        connect_timeout: Duration::from_secs(10),
+        read_timeout: Duration::from_secs(20),
+        retries: 1,
+        ..ClientOptions::default()
+    }
+}
+
+/// The log line of a failed connection test: who, which request, and the original (technical) error.
+fn failure_log(who: &str, step: Step, error: &CpiError) -> String {
+    format!("connection test of {who} failed at the {} request: {error}", step.as_str())
+}
+
+/// Checks connection details the way a fetch uses them: requests an OAuth token (without following redirects, so a
+/// redirect is reported instead of hiding a wrong URL), then lists the trace log files, which needs a role that may
+/// read log files. A failure comes with a readable reason; the original error goes to the log.
+pub async fn check_connection(cpi: &CpiAccess, tenant: &Tenant) -> Result<Check, Failed> {
+    let who = if tenant.id.is_empty() { "new tenant" } else { tenant.id.as_str() };
+    let fail = |step: Step, error: CpiError, url: &str| {
+        tracing::info!(target: TARGET, "{}", failure_log(who, step, &error));
+        Failed { step, problem: describe(&error, step, url) }
+    };
+    let mut client = cpi
+        .client_for(tenant, connection_options())
+        .await
+        .map_err(|error| fail(Step::Token, error, &tenant.oauth_url))?;
+    let token = client.get_token(false).await.map_err(|error| fail(Step::Token, error, &client.oauth_url))?;
+    let files = client.list_files("trace").await.map_err(|error| fail(Step::Api, error, &client.api_url))?;
+    Ok(Check { token, trace_files: files.len() })
 }
 
 /// Deletes `<logs_dir>/<id>`, but only a direct child of the log directory, whatever the id contains.
@@ -304,6 +357,17 @@ mod tests {
     }
 
     #[test]
+    fn the_connection_test_is_quicker_than_a_fetch_and_tries_each_request_once() {
+        let (test, fetch) = (connection_options(), ClientOptions::default());
+        assert_eq!(
+            (test.connect_timeout, test.read_timeout, test.retries),
+            (Duration::from_secs(10), Duration::from_secs(20), 1)
+        );
+        assert!(test.connect_timeout < fetch.connect_timeout && test.read_timeout < fetch.read_timeout);
+        assert!(test.proxy, "the proxy settings of the system apply to a real CPI");
+    }
+
+    #[test]
     fn a_seed_file_with_comments_and_trailing_commas_is_read() {
         let seeds = parse_seed(SEED).unwrap();
         let ids: Vec<_> = seeds.iter().map(|s| s.id.as_str()).collect();
@@ -321,5 +385,18 @@ mod tests {
         assert!(parse_seed(r#"{"tenants": "x"}"#).unwrap_err().contains("list"));
         assert!(parse_seed("{}").unwrap().is_empty());
         assert!(parse_seed(r#"{"tenants": []}"#).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_failed_connection_test_is_logged_with_the_original_error() {
+        let error = CpiError::Status(401);
+        assert_eq!(
+            failure_log("mock", Step::Token, &error),
+            "connection test of mock failed at the token request: HTTP status 401"
+        );
+        assert_eq!(
+            failure_log("new tenant", Step::Api, &CpiError::Timeout),
+            "connection test of new tenant failed at the api request: timeout"
+        );
     }
 }

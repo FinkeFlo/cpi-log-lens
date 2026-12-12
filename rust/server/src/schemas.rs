@@ -56,6 +56,34 @@ impl Model for TenantCreate {
     }
 }
 
+/// Connection details to test before they are saved. An empty or masked client secret means the stored secret of the
+/// saved tenant `id`.
+#[derive(Debug, Clone)]
+pub struct ConnectionTest {
+    pub id: Option<String>,
+    pub api_url: String,
+    pub oauth_url: String,
+    pub client_id: String,
+    pub client_secret: String,
+}
+
+impl Model for ConnectionTest {
+    fn parse(fields: &mut Fields<'_>) -> Option<Self> {
+        let id = fields.optional_string("id", &StringRule::new(0, usize::MAX).pattern(&TENANT_ID));
+        let api_url = fields.string("api_url", &StringRule::new(0, 500).pattern(&HTTP_URL));
+        let oauth_url = fields.string("oauth_url", &StringRule::new(0, 500).pattern(&HTTP_URL));
+        let client_id = fields.string("client_id", &StringRule::new(1, 500));
+        let client_secret = fields.string_or("client_secret", "", &StringRule::new(0, 2000).secret());
+        Some(Self {
+            id: id?,
+            api_url: api_url?,
+            oauth_url: oauth_url?,
+            client_id: client_id?,
+            client_secret: client_secret?,
+        })
+    }
+}
+
 /// The selection of the fetch form that is saved as the default.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DefaultFetchConfig {

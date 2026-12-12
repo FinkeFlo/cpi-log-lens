@@ -79,6 +79,10 @@ struct FakeState {
     /// Client ID and secret the token endpoint accepts (401 for others); `None`: any.
     credentials: Option<(String, String)>,
     list_status: u16,
+    /// Answers the token endpoint with this body (status 200) instead of a token, e.g. a login page.
+    token_body: Option<String>,
+    /// Answers the file list with this body (status 200) instead of the OData list.
+    list_body: Option<String>,
     /// File name -> status per download attempt (200 once the list is used up).
     download_status: HashMap<String, VecDeque<u16>>,
     download_delay: Duration,
@@ -119,6 +123,8 @@ impl FakeCpi {
             token_status: 200,
             credentials: None,
             list_status: 200,
+            token_body: None,
+            list_body: None,
             download_status: HashMap::new(),
             download_delay: Duration::ZERO,
             requests: Vec::new(),
@@ -174,6 +180,16 @@ impl FakeCpi {
         locked(&self.state).list_status = status;
     }
 
+    /// The token endpoint answers with this text instead of a token (status 200).
+    pub fn set_token_body(&self, body: &str) {
+        locked(&self.state).token_body = Some(body.to_owned());
+    }
+
+    /// The file list answers with this text instead of the OData list (status 200).
+    pub fn set_list_body(&self, body: &str) {
+        locked(&self.state).list_body = Some(body.to_owned());
+    }
+
     pub fn set_credentials(&self, id: &str, secret: &str) {
         locked(&self.state).credentials = Some((id.to_owned(), secret.to_owned()));
     }
@@ -222,6 +238,9 @@ async fn token(State(state): State<Shared>, headers: HeaderMap) -> Response {
             return answer(401);
         }
     }
+    if let Some(body) = &state.token_body {
+        return body.clone().into_response();
+    }
     axum::Json(json!({ "access_token": "fake-token", "expires_in": 3600 })).into_response()
 }
 
@@ -263,6 +282,9 @@ fn list(state: &Shared, filter: &str) -> Response {
     state.requests.push("list".to_owned());
     if state.list_status != 200 {
         return answer(state.list_status);
+    }
+    if let Some(body) = &state.list_body {
+        return body.clone().into_response();
     }
     let log_type = LOG_TYPE.captures(filter).map(|c| c[1].to_owned());
     let now_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(0));

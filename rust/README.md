@@ -7,11 +7,10 @@ reference until the parity gate (phase 6): the [contract tests](../contract/READ
 
 | Crate | What |
 |---|---|
-| `server` | Library with all behaviour: configuration, logging, the database (writer thread, read pool, migrations, storage upgrade, backups), tenants and the fetch form default, the log parser and importer, the CPI client with its readable errors and a fake CPI server, the fetch job (one at a time, progress events, run history, cancel, stop with the app, the demo tenant), the log list with its cursors, the query API and the statistics, the database administration (info, clear, cleanup, backups), the HTTP API, the UI files |
+| `server` | Library with all behaviour: configuration, logging, the database (writer thread, read pool, migrations, storage upgrade, backups), tenants with their connection tests (a saved tenant, or details that are not saved yet) and the fetch form default, the log parser and importer, the CPI client with its readable errors and a fake CPI server, the fetch job (one at a time, progress events, run history, cancel, stop with the app, the demo tenant), the log list with its cursors, the query API and the statistics, the database administration (info, clear, cleanup, backups), the HTTP API, the UI files |
 | `cli` | `cpi-log-lens serve`, the headless binary (Docker, scripts) |
 
-Not there yet (see the phases of the plan): the connection tests of tenants (4), scheduling (5), the Docker switch (7),
-the desktop shell (8).
+Not there yet (see the phases of the plan): scheduling (5), the Docker switch (7), the desktop shell (8).
 
 ## Run
 

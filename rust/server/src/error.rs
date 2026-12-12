@@ -39,6 +39,11 @@ impl ApiError {
         Self { status: StatusCode::UNPROCESSABLE_ENTITY, body: json!({ "detail": detail }), retry_after_s: None }
     }
 
+    /// An upstream system failed: the body is the readable description of what (see the connection test).
+    pub fn bad_gateway(body: Value) -> Self {
+        Self { status: StatusCode::BAD_GATEWAY, body, retry_after_s: None }
+    }
+
     /// The database is busy: try again shortly.
     pub fn busy(detail: impl Into<String>) -> Self {
         Self { retry_after_s: Some(5), ..Self::new(StatusCode::SERVICE_UNAVAILABLE, detail) }
@@ -141,6 +146,12 @@ mod tests {
         assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(retry.as_deref(), Some("5"));
         assert_eq!(body, json!({"detail": "The database is busy."}));
+    }
+
+    #[tokio::test]
+    async fn a_bad_gateway_carries_the_body_it_is_given() {
+        let (status, retry, body) = parts(ApiError::bad_gateway(json!({"detail": "x", "kind": "tls"}))).await;
+        assert_eq!((status, retry, body), (StatusCode::BAD_GATEWAY, None, json!({"detail": "x", "kind": "tls"})));
     }
 
     #[tokio::test]
