@@ -9,20 +9,68 @@ reference until the Docker switch (phase 7): the [contract tests](../contract/RE
 |---|---|
 | `server` | Library with all behaviour: configuration, logging, the database (writer thread, read pool, migrations, storage upgrade, backups), tenants with their connection tests (a saved tenant, or details that are not saved yet) and the fetch form default, the log parser and importer, the CPI client with its readable errors and a fake CPI server, the fetch job (one at a time, progress events, run history, cancel, stop with the app, the demo tenant), the log list with its cursors, the query API and the statistics, the database administration (info, clear, cleanup, backups), the schedules (a timetable of interval schedules, run now, a due schedule that finds a fetch running tries again after a minute) and the automatic retention (retries after five minutes while a fetch runs), the HTTP API, the UI files |
 | `cli` | `cpi-log-lens serve`, the headless binary (Docker, scripts) |
+| `desktop` | The desktop app for macOS and Windows: a Tauri window around the server, which runs inside the same process on `127.0.0.1`. See [Desktop app](#desktop-app) |
 
 The parity gate (phase 6) is in place: everything that guards the Python backend also runs against the Rust server in
-CI, see [Parity gate](#parity-gate). Not there yet (see the phases of the plan): the Docker switch (7), the desktop
-shell (8).
+CI, see [Parity gate](#parity-gate). The desktop shell (phase 8) builds unsigned and unbundled; not there yet (see the phases of the plan): the Docker switch (7), signed bundles and the updater.
 
 ## Run
 
 ```bash
 cd rust
-FRONTEND_DIR=../frontend cargo run -- serve --port 8080
+FRONTEND_DIR=../frontend cargo run -- serve --port 8080   # the headless server (default members)
 ```
 
 `FRONTEND_DIR` defaults to `frontend` in the working directory. Settings come from the same environment variables as the Python backend (`DB_PATH`, `LOG_LEVEL`, `ALLOWED_HOSTS`, ...;
 see the README of the repository). An invalid value stops the start with a message that names the variable.
+
+## Desktop app
+
+`desktop` (`cpi-log-lens-desktop`) is the headless server plus a window: one process, no Docker, no browser tab. It
+starts the `server` library on `127.0.0.1` and shows `http://127.0.0.1:<port>/` in a Tauri v2 window (the system web
+view: WKWebView on macOS, WebView2 on Windows). The UI and the API are the ones of the Docker image.
+
+```bash
+scripts/build-css.sh                        # once, from the repository root: the UI stylesheet is not in git
+cd rust && cargo run -p cpi-log-lens-desktop
+```
+
+The crate depends on Tauri only on macOS and Windows (target-specific dependencies). On Linux it builds just its
+logic (folders, settings, port, quitting; the unit tests run there), and the binary says that it is not available.
+`cargo test --workspace` therefore needs no WebKitGTK on the Linux CI runners. A plain `cargo build` or `cargo run` in
+`rust/` builds the headless server only (`default-members`); the desktop app is asked for with `-p`.
+
+| | |
+|---|---|
+| Address | `127.0.0.1` only, port **47831**. If that is taken, a free port is used and a warning is logged: the origin changes with the port, so the window starts with empty browser storage (theme, fetch selection, page size). `CPI_LOG_LENS_PORT` changes the preferred port |
+| Data folder | macOS `~/Library/Application Support/CPI Log Lens/`, Windows `%APPDATA%\CPI Log Lens\`: `cpi_logs.duckdb` (the file name of the Docker image, so a database can be copied over with `docker cp`), `logs/` (downloaded CPI files), `backups/`, `webview/` (Windows only: the WebView2 profile with `localStorage`, in `%LOCALAPPDATA%\\CPI Log Lens\\webview\\`; macOS keeps the web view storage in `~/Library/WebKit/io.github.finkeflo.cpi-log-lens/`, so the bundle identifier must not change, and an unbundled `cargo run` binary does not share it with the bundle). "Open Data Folder" in the menu shows it |
+| Tenant seed file | `tenants.jsonc` in the data folder, read if it exists (none by default); `TENANTS_CONFIG` points elsewhere |
+| App log | `cpi-log-lens.log` (and one older `.1`) in `~/Library/Logs/CPI Log Lens/` or `%LOCALAPPDATA%\CPI Log Lens\logs\` |
+| Settings | The environment variables of the headless server (`DB_PATH`, `LOGS_DIR`, `BACKUP_DIR`, `MOCK`, `LOG_LEVEL`, ...) override these defaults; an empty variable counts as unset |
+| UI files | `frontend` in the app bundle's resources, or (development build) the `frontend` directory of the checkout; `FRONTEND_DIR` overrides |
+| One instance | A second start focuses the window of the first (the single-instance plugin) |
+| Quitting | Closing the window and the Quit item (menu, Cmd+Q) take one path: if a fetch is running, a native dialog asks first; then the window hides and the server stops (fetch cancelled and recorded as interrupted, database checkpointed and closed) within 60 seconds, as in Docker. Quits the system starts (Dock > Quit, logging out, SIGTERM, Ctrl-C) cannot ask, but stop the server the same way |
+| The window | Shows only the app's own server: navigation to any other address is refused |
+
+Not built (the maintainer decides): the per-start token between window and server (#30), the keychain for client
+secrets (#27), signing and notarization, the updater, a tray icon, bundles as release assets. Unsigned bundles are made
+by hand with `cargo tauri build` (`tauri-cli` 2; the UI is part of the bundle as `bundle.resources` in
+`desktop/tauri.conf.json`, so run `scripts/build-css.sh` first); macOS opens an unsigned app with right-click, Open,
+Windows shows a SmartScreen warning. CI (`desktop` job) lints and builds the crate on macOS and Windows.
+
+### Checklist before a release
+
+By hand on macOS and Windows (the window itself has no automated test):
+
+1. Start the app: the window shows the UI with its stylesheet; the app log shows `listening on http://127.0.0.1:47831`.
+2. Change the theme and the fetch selection (tenants, log types), quit, start again: both are still set.
+3. Open a log entry and use the copy button: the text is on the clipboard.
+4. Start a fetch (demo tenant is enough), close the window: a dialog asks; "Keep running" keeps the app and the fetch,
+   "Stop and quit" ends the app; the next start lists the run as interrupted and the database opens without a recovery message.
+5. Start the app a second time (`open -n` on macOS, a second double-click on Windows): no second window, the first one
+   comes to the front, the log shows no fallback port.
+6. "Open Data Folder" shows the data folder; Edit menu (Cmd+C / Cmd+V) works in a text field.
+7. Occupy port 47831 (for example `nc -l 47831`) and start: the app opens on another port and logs the warning.
 
 ## Checks
 

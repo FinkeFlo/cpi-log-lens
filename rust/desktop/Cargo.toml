@@ -1,0 +1,31 @@
+[package]
+name = "cpi-log-lens-desktop"
+description = "CPI Log Lens: the desktop app (a Tauri window around the in-process server), macOS and Windows"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpi-log-lens-server = { path = "../server" }
+tokio.workspace = true
+tracing.workspace = true
+
+# The window only exists on the two systems the app ships for. Everywhere else (the Linux jobs of CI, which have no
+# WebKitGTK) the crate is just the logic below `src/lib.rs`, so `cargo test --workspace` works unchanged.
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+tauri.workspace = true
+tauri-plugin-single-instance.workspace = true
+tauri-plugin-dialog.workspace = true
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.build-dependencies]
+tauri-build.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+tempfile.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

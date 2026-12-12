@@ -1,8 +1,10 @@
 # The Rust implementation of CPI Log Lens (docs/superpowers/specs/2026-12-10-desktop-app-design.md).
-# `server` holds all behaviour as a library, `cli` is the headless binary (Docker), the Tauri `desktop` crate joins later.
+# `server` holds all behaviour as a library, `cli` is the headless binary (Docker), `desktop` is the Tauri window around it (macOS and Windows).
 [workspace]
 resolver = "3"
-members = ["server", "cli"]
+members = ["server", "cli", "desktop"]
+# A plain `cargo build` or `cargo run` here means the headless server; the desktop app is asked for with `-p`.
+default-members = ["server", "cli"]
 
 [workspace.package]
 version = "0.0.0"
@@ -51,6 +53,11 @@ base64 = "0.22"
 uuid = { version = "1", default-features = false, features = ["v4"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 clap = { version = "4", features = ["derive"] }
+# The desktop shell (macOS and Windows only: the crate depends on these only there, see desktop/Cargo.toml).
+tauri = { version = "2", default-features = false, features = ["wry", "common-controls-v6"] }
+tauri-build = { version = "2", default-features = false }
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
 # tests
 tempfile = "3"
 http-body-util = "0.1"
