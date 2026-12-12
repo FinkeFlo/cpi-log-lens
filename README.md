@@ -171,7 +171,7 @@ entries (Settings or `RETENTION_DAYS`) keeps the database from growing without l
 not shrink after deletions, but the space is reused.
 
 **Health.** `GET /healthz` reports liveness and the version, `GET /readyz` checks the database. The
-image's `HEALTHCHECK` uses `/healthz` (the image has no shell or curl: it runs `cpi-log-lens healthcheck`). Docker
+image's `HEALTHCHECK` uses `/healthz` (the image has no curl or Python: it runs `cpi-log-lens healthcheck`). Docker
 only marks a hanging app unhealthy. The Python image also restarted itself when its event loop was blocked
 (`WATCHDOG_STALL_SECONDS`); the Rust server has no such watchdog, because its database work runs on threads of its own.
 

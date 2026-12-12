@@ -158,7 +158,7 @@ jobs:
           css_size=$(gzip -n -c /tmp/shipped-tailwind.css | wc -c | tr -d '[:space:]')
           echo "Shipped CSS: ${css_size} bytes gzip"
           test "$css_size" -le 61440
-          # The images have no tailwind tooling (the Rust image has no shell, so look at the files, not at `docker exec`).
+          # The images have no tailwind tooling: look at the files of the container (works for both images, needs no command in it).
           files=$(docker export smoke | tar -t)
           if echo "$files" | grep -E '(^|/)(opt/tailwind|tailwindcss)(/|$)'; then
             echo "::error::tailwind tooling found in the image"; exit 1

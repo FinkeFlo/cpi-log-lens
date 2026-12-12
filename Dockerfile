@@ -100,7 +100,7 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD ["/usr/local/bin/cpi-log-lens", "healthcheck", "--port", "8080"]
 
-# The server is PID 1 (exec form, no shell): SIGTERM from `docker stop` reaches it, it cancels a running fetch and
+# The server is PID 1 (exec form, no shell wrapper): SIGTERM from `docker stop` reaches it, it cancels a running fetch and
 # closes the database, and a crashed server ends the container so that the restart policy brings it back.
 ENTRYPOINT ["/usr/local/bin/cpi-log-lens"]
 CMD ["serve", "--host", "0.0.0.0", "--port", "8080"]

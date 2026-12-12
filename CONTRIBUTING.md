@@ -65,7 +65,7 @@ change to Rust sources rebuilds in seconds, while a change to `Cargo.lock` or a 
 minutes). The server crate embeds a few files of the Python backend (`backend/app/migrations/*.sql`,
 `backend/mock/trace_sample.log`); they are in the Rust build context for that reason. The `image` job of `ci.yml`
 builds both images, runs the same smoke test, axe audit and end-to-end journey against each container and scans each
-with Trivy. The runtime image has no shell: `cpi-log-lens healthcheck` is the `HEALTHCHECK`.
+with Trivy. The runtime image has no curl or Python: `cpi-log-lens healthcheck` is the `HEALTHCHECK`.
 
 Tests live in `backend/tests/`. `uv run pytest -m perf` runs the scale tests (`tests/test_scale.py`, 1 million
 entries, about 5 s): importing a 150 MB file with a small DuckDB memory limit must not grow the process by anything
