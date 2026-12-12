@@ -5,6 +5,7 @@ mod fetch;
 mod logs;
 mod query;
 mod query_schema;
+mod schedules;
 mod stats;
 mod tenants;
 
@@ -18,5 +19,6 @@ pub fn routes() -> Router<AppState> {
         .merge(fetch::routes())
         .merge(logs::routes())
         .merge(query::routes())
+        .merge(schedules::routes())
         .merge(stats::routes())
 }

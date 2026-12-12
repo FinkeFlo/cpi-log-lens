@@ -73,8 +73,8 @@ jobs:
           arguments: --all-features
 
   contract:
-    # The contract suite (contract/) against the Rust server. rust-scope.txt lists the part that is implemented;
-    # it shrinks to nothing when the Rust server passes everything (phase 6 of the plan).
+    # The whole contract suite (contract/) against the Rust server: it is the specification, and the Rust server
+    # implements all of it.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -118,7 +118,6 @@ jobs:
         env:
           CONTRACT_SERVER_CMD: ${{ github.workspace }}/rust/target/release/cpi-log-lens serve --port {port}
           CONTRACT_SERVER_CWD: ${{ github.workspace }}
-          CONTRACT_SCOPE_FILE: rust-scope.txt
         run: |
           uv sync --locked
           uv run --locked pytest

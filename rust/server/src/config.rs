@@ -62,6 +62,8 @@ pub struct Settings {
     pub write_lock_timeout_s: f64,
     pub stats_cache_seconds: f64,
     // Operations
+    /// Read so that a configuration written for the Python backend stays valid; nothing uses it (the Rust server has
+    /// no watchdog, see the README).
     pub watchdog_stall_seconds: f64,
     pub log_level: LogLevel,
     pub log_format: LogFormat,

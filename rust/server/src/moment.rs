@@ -23,6 +23,13 @@ static DATETIME: LazyLock<Regex> = LazyLock::new(|| {
     .expect("a valid pattern")
 });
 
+/// What `from_stored` reads: seconds are there, the offset is `Z`, `±HH`, `±HHMM` or `±HH:MM`.
+#[allow(clippy::expect_used)]
+static STORED: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^([0-9]{4})-([0-9]{2})-([0-9]{2})[T ]([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,9}))?(Z|[+-][0-9]{2}(?::?[0-9]{2})?)?$")
+        .expect("a valid pattern")
+});
+
 fn date(year: &str, month: &str, day: &str) -> Option<Date> {
     let month = Month::try_from(month.parse::<u8>().ok()?).ok()?;
     Date::from_calendar_date(year.parse().ok()?, month, day.parse().ok()?).ok()
@@ -113,6 +120,35 @@ pub fn iso_space(stamp: Stamp) -> String {
 /// `YYYY-MM-DDTHH:MM:SS`, with `.ffffff` when there are microseconds (Python's `isoformat()`, the JSON of a datetime).
 pub fn iso_t(stamp: Stamp) -> String {
     clock(stamp, 'T')
+}
+
+/// A time stored as text by the database (`CURRENT_TIMESTAMP` cast to text, like `2026-01-15 09:00:00.123+01`, or one
+/// of ours), as UTC. No offset is UTC. `None` when it is not a time.
+pub fn from_stored(text: &str) -> Option<Stamp> {
+    let c = STORED.captures(text)?;
+    let at = |i: usize| c.get(i).map_or("", |m| m.as_str());
+    let micros = format!("{:0<6}", &at(7)[..at(7).len().min(6)]).parse::<u32>().ok()?;
+    let time = Time::from_hms_micro(at(4).parse().ok()?, at(5).parse().ok()?, at(6).parse().ok()?, micros).ok()?;
+    let local = PrimitiveDateTime::new(date(at(1), at(2), at(3))?, time);
+    let offset = at(8);
+    let seconds = match offset {
+        "" | "Z" => 0,
+        _ => {
+            let digits = offset[1..].replace(':', "");
+            let (hours, minutes): (i64, i64) =
+                (digits[..2].parse().ok()?, digits.get(2..4).map_or(Some(0), |m| m.parse().ok())?);
+            if hours > 23 || minutes > 59 {
+                return None;
+            }
+            (if offset.starts_with('-') { -1 } else { 1 }) * (hours * 3600 + minutes * 60)
+        }
+    };
+    local.checked_sub(Duration::seconds(seconds)).filter(|utc| (1..=9999).contains(&utc.year()))
+}
+
+/// A UTC time as the API shows an aware datetime: `YYYY-MM-DDTHH:MM:SS[.ffffff]+00:00` (Python's `isoformat()`).
+pub fn iso_utc(stamp: Stamp) -> String {
+    format!("{}+00:00", iso_t(stamp))
 }
 
 /// A stamp from microseconds since the Unix epoch (how DuckDB stores a TIMESTAMP).
@@ -245,6 +281,30 @@ mod tests {
         assert_eq!(iso_space(stamp("2026-01-15 08:00:00.000001")), "2026-01-15 08:00:00.000001");
         assert_eq!(iso_t(from_micros(1_768_464_000_123_456).unwrap()), "2026-01-15T08:00:00.123456");
         assert_eq!(iso_t(from_micros(0).unwrap()), "1970-01-01T00:00:00");
+    }
+
+    #[test]
+    fn stored_times_are_read_with_any_offset() {
+        let utc = |text: &str| from_stored(text).map(iso_space);
+        let some = |text: &str| Some(text.to_owned());
+        assert_eq!(utc("2026-01-15 11:50:00+00"), some("2026-01-15 11:50:00"));
+        assert_eq!(utc("2026-01-15 13:50:00+02"), some("2026-01-15 11:50:00"));
+        assert_eq!(utc("2026-01-15 11:50:00"), some("2026-01-15 11:50:00"), "no offset: UTC");
+        assert_eq!(utc("2026-01-15 09:00:00.123456+01"), some("2026-01-15 08:00:00.123456"));
+        assert_eq!(utc("2026-01-15 09:00:00.5-05:30"), some("2026-01-15 14:30:00.500000"));
+        assert_eq!(utc("2026-01-15T11:50:00Z"), some("2026-01-15 11:50:00"));
+        assert_eq!(utc("2026-01-15T11:50:00.123+0100"), some("2026-01-15 10:50:00.123000"));
+        for bad in
+            ["", "yesterday", "2026-01-15", "2026-13-15 00:00:00", "2026-01-15 25:00:00", "2026-01-15 00:00:00+99"]
+        {
+            assert_eq!(from_stored(bad), None, "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn an_aware_time_is_written_like_pythons_isoformat() {
+        assert_eq!(iso_utc(stamp("2026-01-15 08:00:00")), "2026-01-15T08:00:00+00:00");
+        assert_eq!(iso_utc(stamp("2026-01-15 08:00:00.25")), "2026-01-15T08:00:00.250000+00:00");
     }
 
     #[test]
