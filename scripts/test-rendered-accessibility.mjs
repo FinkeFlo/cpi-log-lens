@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { startServer } from './server-under-test.mjs';
 
-const baseUrl = process.env.CPI_LOG_LENS_URL || 'http://127.0.0.1:8080';
+// CPI_LOG_LENS_URL (default http://127.0.0.1:8080), PLAYWRIGHT_MODULE and AXE_CORE_PATH; SERVER_CMD starts the app
+// under test instead (see server-under-test.mjs).
+const server = await startServer();
+const baseUrl = server.baseUrl;
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
 const axeSource = await readFile(process.env.AXE_CORE_PATH, 'utf8');
 const browser = await chromium.launch({ headless: true });
@@ -21,6 +25,22 @@ async function audit(state) {
   console.log(
     `${state}: 0 critical axe-core findings${lower.length ? `; lower impact: ${lower.map(item => `${item.id} (${item.impact}, ${item.nodes.length})`).join(', ')}` : ''}`,
   );
+}
+
+// The pages are audited with entries in them (the first one opens the drawer): a fresh app gets the demo data.
+async function ensureEntries() {
+  const stats = await (await page.request.get(`${baseUrl}/api/stats`)).json();
+  if (stats.total > 0) return;
+  const demo = await page.request.post(`${baseUrl}/api/demo`);
+  assert.ok([200, 409].includes(demo.status()), `demo import accepted (got ${demo.status()})`);
+  // Over the API, not in the page: the app reads the tenants when it first loads, which must be after the one below.
+  for (let waited = 0; waited < 60_000; waited += 500) {
+    const job = await (await page.request.get(`${baseUrl}/api/fetch/status`)).json();
+    if (job.status !== 'running') break;
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  const after = await (await page.request.get(`${baseUrl}/api/stats`)).json();
+  assert.ok(after.total > 0, 'demo data was imported');
 }
 
 async function openRoute(route, title) {
@@ -50,6 +70,7 @@ async function dismissWithEscape(dialog, trigger) {
 }
 
 try {
+  await ensureEntries();
   auditTenantId = `axe-${Date.now().toString(36)}`;
   const tenantResponse = await page.request.post(`${baseUrl}/api/tenants`, {
     data: {
@@ -164,4 +185,5 @@ try {
     assert.equal(response.status(), 200, await response.text());
   }
   await browser.close();
+  await server.stop();
 }

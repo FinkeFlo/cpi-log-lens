@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { startServer } from './server-under-test.mjs';
 
 // End-to-end check of the main journey in a real browser against a running app:
 // fetch demo data, find entries with filters, open one, keep the Fetch selection, read the stats.
 // CPI_LOG_LENS_URL (default http://127.0.0.1:8080) and PLAYWRIGHT_MODULE (path to playwright's index.mjs).
-const baseUrl = process.env.CPI_LOG_LENS_URL || 'http://127.0.0.1:8080';
+// SERVER_CMD starts the app under test instead (see server-under-test.mjs).
+const server = await startServer();
+const baseUrl = server.baseUrl;
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage();
@@ -103,4 +106,5 @@ try {
   console.log('Main journey (demo import, filters, shareable address, entry drawer, fetch selection, stats) passed');
 } finally {
   await browser.close();
+  await server.stop();
 }

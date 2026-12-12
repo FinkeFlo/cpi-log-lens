@@ -3,14 +3,16 @@
 The Rust implementation of the HTTP API and the web UI server. It follows
 [the plan](../docs/superpowers/specs/2026-12-10-desktop-app-design.md) and the
 [spike report](../docs/superpowers/specs/2026-12-11-rust-spike-report.md). The Python backend in `../backend` stays the
-reference until the parity gate (phase 6): the [contract tests](../contract/README.md) are the specification.
+reference until the Docker switch (phase 7): the [contract tests](../contract/README.md) are the specification.
 
 | Crate | What |
 |---|---|
 | `server` | Library with all behaviour: configuration, logging, the database (writer thread, read pool, migrations, storage upgrade, backups), tenants with their connection tests (a saved tenant, or details that are not saved yet) and the fetch form default, the log parser and importer, the CPI client with its readable errors and a fake CPI server, the fetch job (one at a time, progress events, run history, cancel, stop with the app, the demo tenant), the log list with its cursors, the query API and the statistics, the database administration (info, clear, cleanup, backups), the schedules (a timetable of interval schedules, run now, a due schedule that finds a fetch running tries again after a minute) and the automatic retention (retries after five minutes while a fetch runs), the HTTP API, the UI files |
 | `cli` | `cpi-log-lens serve`, the headless binary (Docker, scripts) |
 
-Not there yet (see the phases of the plan): the parity gate (6), the Docker switch (7), the desktop shell (8).
+The parity gate (phase 6) is in place: everything that guards the Python backend also runs against the Rust server in
+CI, see [Parity gate](#parity-gate). Not there yet (see the phases of the plan): the Docker switch (7), the desktop
+shell (8).
 
 ## Run
 
@@ -43,6 +45,38 @@ cd ../contract
 CONTRACT_SERVER_CMD="$PWD/../rust/target/release/cpi-log-lens serve --port {port}" CONTRACT_SERVER_CWD="$PWD/.." \
   uv run --locked pytest
 ```
+
+## Parity gate
+
+`.github/workflows/rust.yml` runs against the Rust release binary what `.github/workflows/ci.yml` runs against the
+Python backend:
+
+| What | Job | How |
+|---|---|---|
+| The contract suite (`contract/`, the specification) | `contract` | `CONTRACT_SERVER_CMD` |
+| Database files open in both implementations (migrations, legacy shapes) | `contract` | `scripts/db-roundtrip.py`, `tests/python_roundtrip.rs` |
+| Log list, query API, statistics and administration answer like Python; the parser reads like Python | `contract` | `scripts/logs-differential.py`, `scripts/parser-differential.py`, `tests/python_logs.rs`, `tests/python_parser.rs` |
+| The main journey in a real browser (demo import, filters, shareable address, drawer, fetch selection, stats) | `browser` | `scripts/test-e2e.mjs` |
+| The rendered accessibility audit with axe-core (pages, dialogs, mobile menu) | `browser` | `scripts/test-rendered-accessibility.mjs` |
+| 1 million entries: import with a 256 MB DuckDB limit (memory growth < 450 MB, < 60 s), pages and filters < 1 s, grep and statistics < 2 s | `scale` | `tests/scale.rs` |
+
+The browser tools are pinned to the versions of `ci.yml` (Playwright and axe-core); change both together. The two
+scripts start the server themselves when `SERVER_CMD` is set (`{port}` stands for a free port) and stop it at the end;
+without it they use the running app at `CPI_LOG_LENS_URL`, as `ci.yml` does with the container.
+
+```bash
+cd rust && cargo build --release && cd ..
+# the pinned tools: see the "Install pinned browser test tools" step of rust.yml for the install into $TOOLS
+PLAYWRIGHT_MODULE=$TOOLS/node_modules/playwright/index.mjs AXE_CORE_PATH=$TOOLS/node_modules/axe-core/axe.min.js \
+  SERVER_CMD="rust/target/release/cpi-log-lens serve --port {port}" MOCK=true DB_PATH=/tmp/e2e/cpi.duckdb \
+  node scripts/test-rendered-accessibility.mjs        # and scripts/test-e2e.mjs
+
+cd rust && cargo test --release -p cpi-log-lens-server --test scale -- --ignored --nocapture
+```
+
+The scale test is ignored in the normal run (150 MB of data). It fills the database through the importer, like a
+fetch does, and asks the router for the pages. `SCALE_ROWS` shrinks it. The peak memory comes from `VmHWM` in
+`/proc/self/status`: on macOS and Windows the memory check is skipped (and says so), the timings still run.
 
 ## Rules
 
