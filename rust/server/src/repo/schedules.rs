@@ -124,7 +124,10 @@ pub fn delete(conn: &Connection, id: &str) -> duckdb::Result<bool> {
 
 /// A run of the schedule succeeded and ended at `at`. Written the way `CURRENT_TIMESTAMP` is as text in UTC.
 pub fn touch_last_run(conn: &Connection, id: &str, at: Stamp) -> duckdb::Result<()> {
-    let text = format!("{}+00", moment::iso_space(at));
+    let shown = moment::iso_space(at);
+    // DuckDB leaves the zeros of the fraction away (`.25`, not `.250000`).
+    let shown = if shown.contains('.') { shown.trim_end_matches('0') } else { &shown };
+    let text = format!("{shown}+00");
     conn.execute("UPDATE fetch_schedules SET last_run_at = ? WHERE id = ?", params![text, id]).map(|_| ())
 }
 
@@ -220,7 +223,12 @@ mod tests {
         create(&conn, "s", &definition("x")).unwrap();
         touch_last_run(&conn, "s", moment::to_datetime("2026-01-15 08:00:00.25", false).unwrap()).unwrap();
         let text = get(&conn, "s").unwrap().unwrap().last_run_at.unwrap();
-        assert_eq!(text, "2026-01-15 08:00:00.250000+00");
+        assert_eq!(text, "2026-01-15 08:00:00.25+00", "DuckDB writes the fraction without trailing zeros");
+        let whole = moment::to_datetime("2026-01-15 08:00:00", false).unwrap();
+        touch_last_run(&conn, "s", whole).unwrap();
+        assert_eq!(get(&conn, "s").unwrap().unwrap().last_run_at.as_deref(), Some("2026-01-15 08:00:00+00"));
+        touch_last_run(&conn, "s", whole + time::Duration::microseconds(100_000)).unwrap();
+        assert_eq!(get(&conn, "s").unwrap().unwrap().last_run_at.as_deref(), Some("2026-01-15 08:00:00.1+00"));
         assert_eq!(moment::from_stored(&text), moment::to_datetime("2026-01-15 08:00:00.25", false));
         touch_last_run(&conn, "ghost", moment::now()).unwrap(); // nothing to change is not an error
     }

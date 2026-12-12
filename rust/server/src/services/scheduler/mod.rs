@@ -86,7 +86,8 @@ pub struct ScheduleService {
     timing: Mutex<Timing>,
     table: Mutex<Timetable>,
     /// Tells the task that the timetable changed.
-    wake: Notify,
+    /// Shared with the task, which must not keep the service alive while it sleeps.
+    wake: Arc<Notify>,
     /// One reload at a time: an older reading of the schedules must not overwrite a newer one.
     reloading: tokio::sync::Mutex<()>,
     driver: Mutex<Option<JoinHandle<()>>>,
@@ -116,7 +117,7 @@ impl ScheduleService {
             clock,
             timing: Mutex::new(Timing::default()),
             table: Mutex::new(Timetable::default()),
-            wake: Notify::new(),
+            wake: Arc::new(Notify::new()),
             reloading: tokio::sync::Mutex::new(()),
             driver: Mutex::new(None),
             background: Mutex::new(Vec::new()),
@@ -299,18 +300,24 @@ impl ScheduleService {
     }
 }
 
+impl Drop for ScheduleService {
+    fn drop(&mut self) {
+        self.wake.notify_one();
+    }
+}
+
 /// The task that does what is due, sleeps until something is, and does it again until the service is gone.
 async fn drive(service: Weak<ScheduleService>) {
     loop {
         let Some(this) = service.upgrade() else { return };
         this.tick().await;
         let wait = this.wait();
-        // Not held while it sleeps: the service can go.
-        let woken = Arc::clone(&this);
+        // Not held while it sleeps: the service can go (and wakes the task when it does).
+        let wake = Arc::clone(&this.wake);
         drop(this);
         tokio::select! {
             () = tokio::time::sleep(wait) => {}
-            () = woken.wake.notified() => {}
+            () = wake.notified() => {}
         }
     }
 }

@@ -60,7 +60,8 @@ async fn list(State(state): State<AppState>) -> Result<Json<Value>, ApiError> {
     let next_runs = state.schedules.next_runs();
     let shown = all.iter().map(|schedule| {
         let mut shown = schedule.to_json();
-        let next = next_runs.get(&schedule.id); // only the enabled ones have one
+        // Only an enabled schedule has a next run; the timetable may not know yet that it was disabled.
+        let next = next_runs.get(&schedule.id).filter(|_| schedule.definition.enabled);
         shown["next_run_at"] = next.map_or(Value::Null, |at| Value::from(moment::iso_utc(*at)));
         shown["last_run"] =
             runs.get(&format!("schedule:{}", schedule.id)).map_or(Value::Null, |run| last_run(run, tenant_count));
@@ -283,6 +284,27 @@ mod tests {
         assert!(state.schedules.next_runs().contains_key(&id));
         send(&app, "DELETE", &format!("/api/schedules/{id}"), None).await;
         assert!(state.schedules.next_runs().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_schedule_that_is_disabled_has_no_next_run_even_before_the_timetable_knows() {
+        let env = frontend();
+        let (state, app) = running(&env).await;
+        let id = create_one(&app, json!({"tenants": ["all"], "interval_minutes": 500, "enabled": true})).await;
+        assert!(state.schedules.next_runs().contains_key(&id));
+        state
+            .db
+            .write(move |conn| {
+                let stored = schedules::get(conn, &id)?.unwrap().definition;
+                schedules::update(conn, &id, &Definition { enabled: false, ..stored })
+            })
+            .await
+            .unwrap();
+        // The database says disabled, the timetable (not reloaded) still has the schedule.
+        assert_eq!(state.schedules.next_runs().len(), 1);
+        let listed = send(&app, "GET", "/api/schedules", None).await.1;
+        assert_eq!(listed[0]["enabled"], json!(false));
+        assert_eq!(listed[0]["next_run_at"], Value::Null);
     }
 
     #[tokio::test]

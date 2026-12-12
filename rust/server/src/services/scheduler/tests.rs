@@ -578,6 +578,9 @@ async fn the_task_ends_when_the_service_is_gone() {
     let s = setup(&[]).await;
     let weak = Arc::downgrade(&s.service);
     let task = tokio::spawn(drive(weak));
+    // Let it do what is due and go to sleep (the next wake-up is half a minute away).
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(!task.is_finished());
     drop(s);
     tokio::time::timeout(Duration::from_secs(5), task).await.expect("the task ends").unwrap();
 }
