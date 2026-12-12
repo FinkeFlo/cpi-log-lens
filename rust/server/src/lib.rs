@@ -39,7 +39,8 @@ pub struct AppState {
     pub lag: Arc<LoopLag>,
     pub db: db::Database,
     pub stats: Arc<services::stats::StatsCache>,
-    pub fetch: Arc<services::fetch::FetchGate>,
+    pub cpi: Arc<cpi::CpiAccess>,
+    pub fetch: Arc<services::fetch::FetchService>,
 }
 
 /// Why the app could not start.
@@ -82,7 +83,15 @@ impl AppState {
         if interrupted > 0 {
             tracing::warn!(target: "cpi", "{interrupted} fetch run(s) were cut off by the last stop and are marked interrupted");
         }
-        Ok(Self { settings, lag: Arc::new(LoopLag::default()), db, stats: Arc::default(), fetch: Arc::default() })
+        let stats = Arc::<services::stats::StatsCache>::default();
+        let cpi = Arc::new(cpi::CpiAccess::new(settings.mock));
+        let fetch = Arc::new(services::fetch::FetchService::new(
+            db.clone(),
+            Arc::clone(&settings),
+            Arc::clone(&stats),
+            Arc::clone(&cpi),
+        ));
+        Ok(Self { settings, lag: Arc::new(LoopLag::default()), db, stats, cpi, fetch })
     }
 }
 
@@ -167,7 +176,13 @@ pub async fn serve(
     let db = state.db.clone();
     let probe = state.lag.spawn_probe();
     tracing::info!(target: "cpi", "listening on http://{}", listener.local_addr()?);
-    let result = axum::serve(listener, router(state)).with_graceful_shutdown(shutdown).await;
+    // A running fetch is stopped first: its progress streams would keep the server from ever stopping.
+    let fetch = Arc::clone(&state.fetch);
+    let stop = async move {
+        shutdown.await;
+        fetch.shutdown().await;
+    };
+    let result = axum::serve(listener, router(state)).with_graceful_shutdown(stop).await;
     probe.abort();
     db.close(db::SHUTDOWN_WRITE_WAIT).await;
     Ok(result?)
@@ -445,5 +460,62 @@ mod tests {
         assert!(answer.contains(r#""ok":true"#), "{answer}");
         stop.send(()).unwrap();
         server.await.unwrap().unwrap();
+    }
+
+    #[tokio::test]
+    async fn stopping_the_server_stops_a_running_fetch_and_ends_its_stream() {
+        use crate::cpi::fake::{FakeCpi, FakeFile};
+        use crate::repo::tenants::{self, Details};
+        let env = frontend();
+        let fake = FakeCpi::start().await.unwrap();
+        fake.add("trace_a.log", FakeFile::lines(&["x".to_owned()]));
+        fake.set_download_delay(Duration::from_secs(60));
+        let first = env.state(&[]).await;
+        let details = Details {
+            name: "Mock".into(),
+            api_url: fake.url().into(),
+            oauth_url: fake.oauth_url(),
+            client_id: "c".into(),
+            client_secret: "s".into(),
+        };
+        first.db.write(move |conn| tenants::upsert(conn, "mock", &details)).await.unwrap();
+        first.db.close(Duration::from_secs(2)).await;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(serve(listener, env.settings(&[]), async {
+            let _ = stopped.await;
+        }));
+        let http = reqwest::Client::builder().no_proxy().build().unwrap();
+        let started = http
+            .post(format!("{base}/api/fetch"))
+            .header("content-type", "application/json")
+            .body(json!({"tenants": ["mock"], "log_types": ["trace"], "hours": 0}).to_string())
+            .send()
+            .await
+            .unwrap()
+            .text()
+            .await
+            .unwrap();
+        let started: serde_json::Value = serde_json::from_str(&started).unwrap();
+        assert_eq!(started["ok"], true, "{started}");
+        let watcher = tokio::spawn({
+            let (http, url) = (http.clone(), format!("{base}/api/fetch/stream"));
+            async move { http.get(url).send().await.unwrap().text().await.unwrap() }
+        });
+        while fake.count("download trace_a.log") == 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+
+        stop.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(15), server).await.expect("the server stops").unwrap().unwrap();
+        let events = tokio::time::timeout(Duration::from_secs(5), watcher).await.unwrap().unwrap();
+        assert!(events.contains(r#""type":"cancelled""#), "{events}");
+
+        let second = env.state(&[]).await;
+        let status: String =
+            second.db.read(|c| c.query_row("SELECT status FROM fetch_runs", [], |r| r.get(0))).await.unwrap();
+        assert_eq!(status, "interrupted");
     }
 }

@@ -8,6 +8,22 @@ use std::path::Path;
 
 const TARGET: &str = "cpi";
 
+/// The id of the tenant that imports the bundled sample logs.
+pub const DEMO_TENANT_ID: &str = "demo";
+
+/// Creates the demo tenant (or sets it back to what it is): it needs no credentials.
+pub async fn ensure_demo_tenant(db: &Database) -> Result<(), DbError> {
+    let url = format!("{}sample", crate::cpi::DEMO_URL);
+    let details = Details {
+        name: "Demo".into(),
+        api_url: url.clone(),
+        oauth_url: url,
+        client_id: "demo".into(),
+        client_secret: "demo".into(),
+    };
+    db.write(move |conn| tenants::upsert(conn, DEMO_TENANT_ID, &details)).await
+}
+
 /// What a seed file asks for: one tenant.
 #[derive(Debug, PartialEq, Eq)]
 struct Seed {

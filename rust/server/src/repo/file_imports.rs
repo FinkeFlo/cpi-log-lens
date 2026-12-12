@@ -25,6 +25,15 @@ pub fn save_lines(conn: &Connection, tenant: &str, log_type: &str, filename: &st
     Ok(())
 }
 
+/// Sets the remote size of a file that was imported before sizes were recorded.
+pub fn save_size(conn: &Connection, tenant: &str, log_type: &str, filename: &str, size: i64) -> duckdb::Result<()> {
+    conn.execute(
+        "UPDATE file_imports SET size = ? WHERE tenant = ? AND log_type = ? AND filename = ?",
+        duckdb::params![size, tenant, log_type, filename],
+    )?;
+    Ok(())
+}
+
 /// Records a fully parsed file: its row count and the remote size it had.
 pub fn save_complete(
     conn: &Connection,
