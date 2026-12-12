@@ -1,14 +1,15 @@
 # The Rust implementation (rust/, see docs/superpowers/specs/2026-12-10-desktop-app-design.md): format, lint, unit tests,
-# coverage, dependency policy, the contract suite against the Rust server, and a build on macOS and Windows.
-# Runs only when something it depends on changes.
+# coverage, dependency policy, the parity gate against the Python backend (the contract suite, the database round trips
+# and differentials, the browser journey, the rendered accessibility audit and the scale test, all against the Rust
+# server) and a build on macOS and Windows. Runs only when something it depends on changes.
 name: rust
 
 on:
   pull_request:
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
   push:
     branches: [main]
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
 
 permissions:
   contents: read
@@ -121,6 +122,67 @@ jobs:
         run: |
           uv sync --locked
           uv run --locked pytest
+
+  browser:
+    # The main journey in a real browser and the rendered accessibility audit (axe-core) against the Rust server. The
+    # scripts start it themselves (SERVER_CMD), each on a fresh database, and stop it at the end.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal --no-self-update
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+      - name: Build the server
+        working-directory: rust
+        run: cargo build --locked --release --package cpi-log-lens
+      - name: Build the UI stylesheet
+        # Not in git (the Docker build makes it too): without it the pages would be audited unstyled.
+        run: scripts/build-css.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install pinned browser test tools
+        # The same versions as the python image gets in ci.yml: change both together.
+        run: |
+          mkdir -p "$RUNNER_TEMP/axe-browser"
+          npm install --prefix "$RUNNER_TEMP/axe-browser" --no-save --no-package-lock \
+            playwright@1.66.0 axe-core@4.14.1
+          "$RUNNER_TEMP/axe-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Audit rendered pages and dialogs with axe-core
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/axe-browser/node_modules/playwright/index.mjs
+          AXE_CORE_PATH: ${{ runner.temp }}/axe-browser/node_modules/axe-core/axe.min.js
+          SERVER_CMD: ${{ github.workspace }}/rust/target/release/cpi-log-lens serve --port {port}
+          MOCK: "true"
+          DB_PATH: ${{ runner.temp }}/axe-data/cpi.duckdb
+          LOGS_DIR: ${{ runner.temp }}/axe-data/logs
+        run: node scripts/test-rendered-accessibility.mjs
+      - name: Main journey end to end
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/axe-browser/node_modules/playwright/index.mjs
+          SERVER_CMD: ${{ github.workspace }}/rust/target/release/cpi-log-lens serve --port {port}
+          MOCK: "true"
+          DB_PATH: ${{ runner.temp }}/e2e-data/cpi.duckdb
+          LOGS_DIR: ${{ runner.temp }}/e2e-data/logs
+        run: node scripts/test-e2e.mjs
+
+  scale:
+    # The scale test of the Python backend (backend/tests/test_scale.py) ported: 1 million entries imported with a small
+    # DuckDB memory limit, then the common queries timed. Release build, as shipped.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal --no-self-update
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          workspaces: rust
+      - name: Scale test (memory and speed with 1 million entries)
+        working-directory: rust
+        run: cargo test --locked --release -p cpi-log-lens-server --test scale -- --ignored --nocapture
 
   portable:
     # Windows and macOS build and test early: the desktop app ships there.
