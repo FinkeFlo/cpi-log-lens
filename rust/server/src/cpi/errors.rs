@@ -14,6 +14,16 @@ pub enum Step {
     Api,
 }
 
+impl Step {
+    /// The name the API uses for the step: `token` or `api`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Step::Token => "token",
+            Step::Api => "api",
+        }
+    }
+}
+
 /// Why a connection could not be made.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Unreachable {
@@ -284,6 +294,11 @@ mod tests {
 
     fn url(step: Step) -> &'static str {
         if step == Step::Token { TOKEN_URL } else { API_URL }
+    }
+
+    #[test]
+    fn a_step_has_the_name_the_api_uses() {
+        assert_eq!((Step::Token.as_str(), Step::Api.as_str()), ("token", "api"));
     }
 
     #[test]

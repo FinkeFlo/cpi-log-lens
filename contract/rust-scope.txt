@@ -2,10 +2,10 @@
 # One test id prefix per line. Each phase of docs/superpowers/specs/2026-12-10-desktop-app-design.md adds what
 # it implements; phase 6 (parity gate) deletes this file, so the whole suite has to pass.
 #
-# Phases 2 to 4c: configuration, logging, health, static files, error shape, host/origin guards, the database,
-# tenants, the seed file, the log list, the query API, the statistics, the database administration, the import and
-# the fetch (with the demo tenant, SSE and the run history). Whole files are listed as long as everything in them
-# passes.
+# Phases 2 to 4d: configuration, logging, health, static files, error shape, host/origin guards, the database,
+# tenants with their connection tests, the seed file, the log list, the query API, the statistics, the database
+# administration, the import and the fetch (with the demo tenant, SSE and the run history). Whole files are listed
+# as long as everything in them passes.
 
 test_config.py
 test_fetch.py
@@ -15,8 +15,8 @@ test_logs.py
 test_query.py
 test_security.py
 
-# Missing: the connection tests of tenants (phase 4d) and the schedules (phase 5; they also keep the tests of
-# restarts, retention and the cleanup of schedules out). The tests below pass already.
+# Missing: the schedules (phase 5); they also keep the tests of restarts, retention and the cleanup of schedules
+# out. The tests below pass already.
 
 test_admin.py::test_a_backup_is_refused_while_a_fetch_runs
 test_admin.py::test_a_backup_is_written_to_the_backup_directory
@@ -41,11 +41,17 @@ test_lifecycle.py::test_the_database_and_log_directory_are_created_at_the_first_
 test_lifecycle.py::test_without_retention_nothing_is_deleted_on_its_own
 
 test_tenants.py::test_a_created_tenant_is_listed_with_a_masked_secret
+test_tenants.py::test_a_failed_connection_test_says_what_failed
 test_tenants.py::test_a_missing_field_is_refused
+test_tenants.py::test_a_new_secret_replaces_the_stored_one
+test_tenants.py::test_a_saved_tenant_connection_test_counts_the_trace_files
+test_tenants.py::test_a_secret_is_needed_to_test_unsaved_details
 test_tenants.py::test_a_secret_is_required_to_create_a_tenant
 test_tenants.py::test_a_tenant_can_be_updated
 test_tenants.py::test_a_tenant_id_may_use_digits_dashes_and_underscores
 test_tenants.py::test_a_tenant_is_imported_with_the_cpi_log_format
+test_tenants.py::test_an_empty_or_masked_secret_keeps_the_stored_one
+test_tenants.py::test_an_unreachable_host_is_reported_as_such
 test_tenants.py::test_creating_a_tenant_with_an_existing_id_replaces_it
 test_tenants.py::test_data_of_a_tenant_deleted_earlier_can_still_be_purged
 test_tenants.py::test_deleting_a_tenant_keeps_its_entries_and_bookkeeping
@@ -55,6 +61,15 @@ test_tenants.py::test_invalid_tenant_details_are_refused
 test_tenants.py::test_purging_a_tenant_deletes_its_entries_bookkeeping_and_files
 test_tenants.py::test_purging_removes_only_that_tenants_entries
 test_tenants.py::test_tenants_are_listed_by_id
+test_tenants.py::test_testing_an_unknown_tenant_answers_404
+test_tenants.py::test_the_api_step_is_tested_after_the_token_step
+test_tenants.py::test_the_connection_test_sends_the_entered_credentials
+test_tenants.py::test_the_connection_test_validates_the_urls
+test_tenants.py::test_the_demo_tenant_needs_no_connection_test
+test_tenants.py::test_the_stored_secret_is_not_sent_to_changed_urls
+test_tenants.py::test_the_stored_secret_is_used_when_the_form_has_none
 test_tenants.py::test_the_tenant_in_the_path_is_the_one_updated
+test_tenants.py::test_unsaved_details_can_be_tested
+test_tenants.py::test_unusable_urls_are_reported_as_such
 test_tenants.py::test_update_validates_like_create
 test_tenants.py::test_updating_an_unknown_tenant_answers_404
