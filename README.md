@@ -153,7 +153,7 @@ format until you convert them, once, with the app stopped:
 docker compose stop
 echo 'DB_STORAGE_UPGRADE=true' >> .env      # docker run: add -e DB_STORAGE_UPGRADE=true
 docker compose up -d
-docker compose logs app | grep 'storage upgrade'   # wait for "... the database already uses the compressed format" or the end of the copy
+docker compose logs app | grep 'storage upgrade'   # "copied <table>" lines, then "done in ..., the old file is kept as ..."
 ```
 
 Remove the line from `.env` afterwards (with it set, every start only checks the file; nothing is converted twice).
@@ -161,7 +161,8 @@ The Python image has a command for it instead: `docker compose run --rm app pyth
 
 The conversion copies every table into a new file (needs free disk space of about the current
 file size, and one to a few minutes for millions of entries), checks the copy, and swaps the files;
-the old file is kept as `cpi_logs.duckdb.bak-<UTC time>`. Delete it once the app works with the new
+the old file is kept as `cpi_logs.duckdb.bak-<UTC time>`. The app does not answer until the conversion is done
+(for a large database Docker may show it as unhealthy meanwhile: wait for the `done` line). Delete the old file once the app works with the new
 file. **The conversion is one-way:** the new file can only be opened with DuckDB 1.5 or newer (all
 releases of this app use DuckDB 1.5), not with older DuckDB tools. To go back, stop the app and
 restore the `.bak` file.

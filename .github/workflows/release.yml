@@ -61,7 +61,11 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
       - name: Image name (lowercase) and platform pair
+        env:
+          VERSION: ${{ needs.release-please.outputs.version }}
         run: |
+          # The version goes into the build argument and the labels: never build with an empty one.
+          test -n "$VERSION" || { echo "::error::release-please did not report a version"; exit 1; }
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
           platform="${{ matrix.platform }}"
           echo "PLATFORM_PAIR=${platform//\//-}" >> "$GITHUB_ENV"
@@ -121,7 +125,12 @@ jobs:
         variant: [rust, python]
     steps:
       - name: Image name (lowercase)
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+        env:
+          VERSION: ${{ needs.release-please.outputs.version }}
+        run: |
+          # The tags of both images are made from the version: never merge with an empty one.
+          test -n "$VERSION" || { echo "::error::release-please did not report a version"; exit 1; }
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v8
         with:
           path: ${{ runner.temp }}/digests

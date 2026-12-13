@@ -50,9 +50,9 @@ jobs:
       - name: Frontend modules parse
         # node --check skips files with import statements unless told they are modules
         run: |
-          for f in $(find ../frontend/js -name '*.js'); do
+          while IFS= read -r -d '' f; do
             node --input-type=module --check < "$f" || { echo "::error::$f does not parse"; exit 1; }
-          done
+          done < <(find ../frontend/js -name '*.js' -print0)
           node --check ../scripts/test-rendered-accessibility.mjs
       - name: Browse URL state
         working-directory: .
@@ -152,7 +152,7 @@ jobs:
       - name: Smoke test
         run: |
           docker run -d --name smoke -p 127.0.0.1:8080:8080 -e MOCK=true cpi-log-lens:ci-${{ matrix.variant }}
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
           curl -fsS http://127.0.0.1:8080/ | grep -q "<title>CPI Log Lens</title>"
           curl -fsS http://127.0.0.1:8080/tailwind.css -o /tmp/shipped-tailwind.css
           css_size=$(gzip -n -c /tmp/shipped-tailwind.css | wc -c | tr -d '[:space:]')
@@ -167,7 +167,7 @@ jobs:
             -d '{"id":"demo","name":"DEMO","api_url":"https://example.invalid","oauth_url":"https://example.invalid/token","client_id":"c","client_secret":"s"}'
           curl -fsS -X POST http://127.0.0.1:8080/api/fetch -H 'Content-Type: application/json' \
             -d '{"tenants":["demo"],"log_types":["trace"],"hours":0}'
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             status=$(curl -fsS http://127.0.0.1:8080/api/fetch/status)
             echo "$status" | grep -q '"status":"running"' || break
             sleep 1
@@ -175,7 +175,7 @@ jobs:
           echo "$status"
           echo "$status" | grep -q '"status":"done"'
           echo "$status" | grep -Eq '"imported":[1-9]'
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             [ "$(docker inspect smoke --format '{{.State.Health.Status}}')" = healthy ] && break
             sleep 2
           done
