@@ -412,10 +412,14 @@ mod tests {
         let re = Regex::new(r"^v(\d{4})_(\w+)\.sql$").unwrap();
         let files: Vec<(i32, String)> = std::fs::read_dir(dir)
             .unwrap()
-            .map(|entry| {
+            .filter_map(|entry| {
                 let name = entry.unwrap().file_name().into_string().unwrap();
+                // Only .sql files are migrations; other entries (an editor's or the OS's files) are ignored.
+                if !name.ends_with(".sql") {
+                    return None;
+                }
                 let c = re.captures(&name).unwrap_or_else(|| panic!("{name} is not named vNNNN_name.sql"));
-                (c[1].parse().unwrap(), c[2].to_owned())
+                Some((c[1].parse().unwrap(), c[2].to_owned()))
             })
             .collect();
         assert!(!files.is_empty());
