@@ -1,9 +1,9 @@
-//! Logging: one stdout stream, as text or JSON lines (`LOG_LEVEL`, `LOG_FORMAT`), in the shape of the Python
-//! backend (`backend/app/logging_config.py`).
+//! Logging: one stdout stream, as text or JSON lines (`LOG_LEVEL`, `LOG_FORMAT`), in the shape of the earlier
+//! Python implementation.
 //!
 //! Text: `2026-12-11 06:39:05,186 INFO    cpi: GET /api/x 200 3ms`
 //! JSON: `{"ts":"2026-12-11T06:39:05.186+00:00","level":"info","logger":"cpi","msg":"…","method":"GET",…}`;
-//! the extra fields of an event are added to the object. Times are UTC (the Python app logs local time).
+//! the extra fields of an event are added to the object. Times are UTC.
 //! The `logger` is the tracing target.
 
 use crate::config::{LogFormat, LogLevel};

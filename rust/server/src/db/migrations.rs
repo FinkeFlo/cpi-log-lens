@@ -1,7 +1,7 @@
-//! Versioned schema migrations (`backend/app/migrations/`).
+//! Versioned schema migrations.
 //!
-//! The `.sql` migrations are the files of the Python backend, shared through `include_str!`; the Python ones
-//! (`.py`) are ported below. They run in order of their number at start-up, each in its own transaction together
+//! The `.sql` migrations are the files in `rust/server/migrations`, embedded with `include_str!`; the others are
+//! functions below. They run in order of their number at start-up, each in its own transaction together
 //! with its row in `schema_version`, so a failed migration leaves no trace and runs again on the next start.
 //! Migrations that have run are never changed; a schema change is a new file with the next number, which has
 //! to be registered in `ALL` (a test fails when the lists differ).
@@ -41,7 +41,7 @@ impl std::fmt::Debug for Migration {
     }
 }
 
-/// All migrations, in order. `v0001` to `v0005` are the Python backend's.
+/// All migrations, in order. `v0001` to `v0005` were also applied by the earlier Python implementation.
 pub const ALL: &[Migration] = &[
     Migration {
         version: 1,

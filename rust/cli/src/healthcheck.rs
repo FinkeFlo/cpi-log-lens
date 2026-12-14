@@ -1,6 +1,6 @@
 //! `cpi-log-lens healthcheck`: asks a running server whether it is alive (`GET /healthz`) and exits 0 or 1.
 //!
-//! It is the `HEALTHCHECK` of the Docker image, whose runtime has no curl and no Python. Plain `std::net`, no
+//! It is the `HEALTHCHECK` of the Docker image, whose runtime has no curl. Plain `std::net`, no
 //! HTTP client: it opens one connection to the local port, sends one request and reads the status line.
 
 use std::io::{ErrorKind, Read, Write};

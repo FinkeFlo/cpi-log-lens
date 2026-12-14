@@ -1,5 +1,5 @@
 //! What a fetch job does: for every tenant and log type, list the files CPI has, download the new or grown ones and
-//! import their new rows (`run_fetch` in `backend/app/services/fetch.py`).
+//! import their new rows.
 
 use super::job::{Job, PartStatus, Status};
 use super::{FetchParams, RunContext, end_job, fail};

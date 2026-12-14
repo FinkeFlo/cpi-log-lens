@@ -1,4 +1,4 @@
-//! Readable descriptions of failed CPI requests (`backend/app/cpi/errors.py`).
+//! Readable descriptions of failed CPI requests.
 //!
 //! The HTTP library reports failures with technical texts such as "dns error" or "invalid peer certificate". The
 //! client turns them into a [`CpiError`]; [`describe`] turns that into one sentence about what failed and a hint

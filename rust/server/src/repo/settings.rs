@@ -1,4 +1,4 @@
-//! Key/value settings stored in the database, e.g. the default fetch form (`repositories/app_settings.py`).
+//! Key/value settings stored in the database, e.g. the default fetch form.
 
 use duckdb::{Connection, OptionalExt, params};
 

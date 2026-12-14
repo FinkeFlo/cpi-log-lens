@@ -1,5 +1,4 @@
-//! Import of a downloaded log file: parse it and insert the rows past the stored offset
-//! (`backend/app/services/importer.py`).
+//! Import of a downloaded log file: parse it and insert the rows past the stored offset.
 
 use crate::db::{Database, DbError};
 use crate::parsing::{Batch, iter_log_batches};

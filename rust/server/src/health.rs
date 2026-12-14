@@ -1,4 +1,4 @@
-//! Liveness and readiness probes (`backend/app/api/health.py`).
+//! Liveness and readiness probes.
 
 use crate::AppState;
 use axum::Json;

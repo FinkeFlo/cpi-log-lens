@@ -1,5 +1,5 @@
-//! Log entries: the list with its cursors, the entry detail, the IFlow list and the statistics
-//! (`backend/app/repositories/logs.py`). Writing entries (import, cleanup, clear) follows with their endpoints.
+//! Log entries: the list with its cursors, the entry detail, the IFlow list and the statistics.
+//! Writing entries (import, cleanup, clear) follows with their endpoints.
 
 use crate::db::{Database, DbError};
 use crate::moment::{self, Stamp};
@@ -669,7 +669,7 @@ pub async fn cleanup_old_logs(
     .await
 }
 
-/// Writes parsed rows of one file (`insert_rows` of `logs.py`). The rows go through a temporary table of text
+/// Writes parsed rows of one file. The rows go through a temporary table of text
 /// columns, so DuckDB itself reads the timestamps, exactly as it did for the Python importer (one that is no
 /// timestamp fails the batch).
 pub fn insert_rows(

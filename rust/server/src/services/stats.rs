@@ -1,4 +1,4 @@
-//! Statistics for the Stats page, cached briefly (`backend/app/services/stats.py`).
+//! Statistics for the Stats page, cached briefly.
 //!
 //! `compute_stats` runs eight aggregations over the whole table; the Stats page and its auto-refresh used to call it
 //! on every visit. Results are cached for `STATS_CACHE_SECONDS` and dropped whenever imports, cleanup or clear change

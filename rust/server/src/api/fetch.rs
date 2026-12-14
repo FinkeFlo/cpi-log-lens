@@ -1,5 +1,5 @@
 //! Fetch jobs: start, cancel, progress (status and event stream), the run history, the demo and the saved form
-//! default (`backend/app/api/fetch.py`).
+//! default.
 
 use crate::AppState;
 use crate::error::ApiError;

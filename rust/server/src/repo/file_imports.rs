@@ -1,5 +1,4 @@
-//! Import bookkeeping: rows imported per (tenant, log type, file name) and the file size seen
-//! (`backend/app/repositories/file_imports.py`).
+//! Import bookkeeping: rows imported per (tenant, log type, file name) and the file size seen.
 
 use duckdb::{Connection, OptionalExt};
 

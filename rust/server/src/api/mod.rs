@@ -1,4 +1,4 @@
-//! The routes of the API (`backend/app/api/`). Each module adds its own; the phases of the plan add more.
+//! The routes of the API. Each module adds its own.
 
 mod admin;
 mod fetch;

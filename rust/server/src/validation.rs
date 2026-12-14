@@ -1,4 +1,4 @@
-//! Request validation that answers like FastAPI and pydantic (`backend/app/api/schemas.py`): a 422 whose
+//! Request validation that answers like FastAPI and pydantic did: a 422 whose
 //! `detail` lists every invalid field as `{type, loc, msg, input, ctx}`. The UI shows `loc` and `msg`.
 //!
 //! A model describes its fields with [`Fields`]; [`Body`] is the extractor that reads the JSON body, validates it and

@@ -1,4 +1,4 @@
-//! Database backups into `BACKUP_DIR`, by default `backups` next to the database file (`backend/app/services/backup.py`).
+//! Database backups into `BACKUP_DIR`, by default `backups` next to the database file.
 
 use crate::AppState;
 use crate::db::backup_to;

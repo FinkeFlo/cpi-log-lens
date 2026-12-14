@@ -1,4 +1,4 @@
-//! Request models (`backend/app/api/schemas.py`).
+//! Request models.
 
 use crate::moment;
 use crate::repo::schedules::Definition;

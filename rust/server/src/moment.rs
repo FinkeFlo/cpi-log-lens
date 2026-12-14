@@ -1,4 +1,5 @@
-//! Dates and times the way the Python backend reads and writes them (`api/schemas.py`, `repositories/logs.py`).
+//! Dates and times the way the API reads and writes them (the conventions of Python's `datetime`, which the API
+//! was first written with).
 //!
 //! Log timestamps are stored as timezone-naive CPI timestamps. A date or datetime without an offset in a request is
 //! UTC; an offset is converted to UTC. Everything here is naive UTC.

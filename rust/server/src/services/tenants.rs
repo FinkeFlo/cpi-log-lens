@@ -1,4 +1,4 @@
-//! Seeding tenants from `TENANTS_CONFIG` and deleting tenants (`backend/app/services/tenants.py`).
+//! Seeding tenants from `TENANTS_CONFIG` and deleting tenants.
 
 use crate::config::{SeedMode, Settings};
 use crate::cpi::CpiAccess;

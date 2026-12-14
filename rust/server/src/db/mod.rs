@@ -1,5 +1,5 @@
 //! The DuckDB database: one serialized writer thread and a bounded pool of read connections, both off the async
-//! runtime, with timeouts and a clean shutdown (ADR 1, `backend/app/repositories/database.py`).
+//! runtime, with timeouts and a clean shutdown (ADR 1).
 //!
 //! Writes go through the single main connection on a thread of their own; DuckDB allows one writer at a time.
 //! Reads use connections cloned from it (MVCC snapshots), so browsing stays responsive while a large import
