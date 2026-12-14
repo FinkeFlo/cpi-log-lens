@@ -2,7 +2,7 @@
 
 Black-box tests of the CPI Log Lens HTTP API. They start the server as a real process, talk plain HTTP to it
 and never import its code, so they check any implementation of the API, whatever language it is written in.
-Today that is the Python backend in `../backend`.
+The suite is the specification of the API; the server in `../rust` implements all of it.
 
 They pin what users, the UI and external tools (scripts, LLM tool use) depend on: paths, status codes, JSON
 field names and types, ordering, paging, filters, the texts of the errors the UI shows, what is stored where,
@@ -13,20 +13,22 @@ and `msg`, which the UI uses).
 ## Run
 
 ```bash
+(cd rust && cargo build --release -p cpi-log-lens)
 cd contract
 uv run --locked pytest          # about 1.5 minutes; starts a server per test module
 uv run --locked pytest test_logs.py -k cursor
 ```
 
-By default the server under test is the Python backend (`uv sync --locked` runs in `../backend` first). To test
-another implementation, say how to start it:
+By default the server under test is the release build `../rust/target/release/cpi-log-lens`, started in the
+repository root; the suite stops with a message if it is not built. To test another build or implementation, say how
+to start it:
 
 ```bash
 CONTRACT_SERVER_CMD="/path/to/server --port {port}" CONTRACT_SERVER_CWD=/some/dir uv run --locked pytest
 ```
 
-The Rust server passes the whole suite, and CI runs all of it. While a new implementation does not have the whole
-API yet, `CONTRACT_SCOPE_FILE=some-scope.txt` runs only the tests listed there (one test id prefix per line); stateless
+CI runs all of it against the release build (`rust.yml`). While a new implementation does not have the whole API
+yet, `CONTRACT_SCOPE_FILE=some-scope.txt` runs only the tests listed there (one test id prefix per line); stateless
 tests use the `client` fixture, so they run against a server that does not have tenants or a database yet, and with a
 scope file the reset between tests of the `api` fixture skips the endpoints a server does not have yet (404 or 405).
 
@@ -39,11 +41,12 @@ It is configured only through environment variables, as the README of the reposi
 set `DB_PATH`, `LOGS_DIR`, `BACKUP_DIR`, `TENANTS_CONFIG` (all inside a fresh temporary directory),
 `LOG_LEVEL`, `MOCK`, `RETENTION_DAYS`, and for individual tests `ALLOWED_HOSTS`, `CORS_ORIGINS`, `FRONTEND_DIR`,
 `LOG_FORMAT`, `TENANTS_SEED_MODE`, `FETCH_CONCURRENCY` and a few invalid values. It must listen on the port it
-was given (uvicorn: `--port`), answer `/readyz` when it is ready, shut down cleanly on `SIGTERM` (including a
+was given (`--port`), answer `/readyz` when it is ready, shut down cleanly on `SIGTERM` (including a
 database checkpoint) and serve the UI from the repository's `frontend` directory.
 
-The demo tenant and `MOCK=true` import the bundled sample logs (`backend/mock`), so the numbers for them (1,803
-entries, the level distribution, the 12 IFlows) are part of the contract.
+The demo tenant and `MOCK=true` import the bundled synthetic sample log (`rust/server/assets/trace_sample.log`,
+made by `scripts/generate-sample-log.py`), so the numbers for it (1,803 entries, the level distribution, the 12 IFlows)
+are part of the contract.
 
 ## How it is built
 
