@@ -1,8 +1,6 @@
 # CPI Log Lens — production image: the Rust server (rust/cli, `cpi-log-lens serve`).
 # Build context is the repository root:
 #   docker build -t cpi-log-lens .
-# The Python image is Dockerfile.python (escape hatch until phase 9 of
-# docs/superpowers/specs/2026-12-10-desktop-app-design.md).
 
 # ── CSS build stage: pinned standalone tools are not copied to runtime ────────
 FROM debian:bookworm-slim AS css-builder
@@ -40,10 +38,7 @@ RUN mkdir server/src cli/src desktop/src \
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     cargo build --release --locked -p cpi-log-lens
 
-# 2. The sources. The server crate embeds a few files of the Python backend (the shared SQL migrations and the
-#    synthetic sample log, see rust/server/src/db/migrations.rs and cpi/fake.rs), two directories up from rust/.
-COPY backend/mock/trace_sample.log /build/backend/mock/trace_sample.log
-COPY backend/app/migrations/ /build/backend/app/migrations/
+# 2. The sources, including the files the server crate embeds (rust/server/migrations, rust/server/assets).
 COPY rust/ ./
 # COPY keeps the mtimes of the files, which can be older than the stand-ins compiled above: cargo would then keep
 # the stand-ins. Touching the sources makes it rebuild exactly the workspace crates.
@@ -87,7 +82,7 @@ ENV APP_VERSION=${VERSION} \
     TENANTS_CONFIG=/config/tenants.jsonc \
     FRONTEND_DIR=/app/frontend \
     # glibc creates up to 8 malloc arenas per CPU; with DuckDB's worker threads the fragmented heap grew far beyond
-    # memory_limit (seen with the Python backend, which has the same C++ engine). Two keep RSS close to it.
+    # memory_limit (seen with an earlier version of the app on the same C++ engine). Two keep RSS close to it.
     MALLOC_ARENA_MAX=2
 
 WORKDIR /app
@@ -95,8 +90,8 @@ USER app:app
 VOLUME ["/data"]
 EXPOSE 8080
 
-# Liveness only (no database access). `healthcheck` is a subcommand of the binary because this image has no curl or
-# Python. Docker marks a hanging app unhealthy; it does not restart it.
+# Liveness only (no database access). `healthcheck` is a subcommand of the binary because this image has no curl.
+# Docker marks a hanging app unhealthy; it does not restart it.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
   CMD ["/usr/local/bin/cpi-log-lens", "healthcheck", "--port", "8080"]
 

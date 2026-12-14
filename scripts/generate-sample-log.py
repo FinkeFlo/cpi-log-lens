@@ -6,7 +6,7 @@ The output is deterministic (fixed seed), so re-running the script produces
 the same file.
 
 Usage:
-    python backend/mock/generate_sample.py [output_path] [lines]
+    python3 scripts/generate-sample-log.py [output_path] [lines]
 """
 
 import random
@@ -140,7 +140,8 @@ def generate(lines: int = DEFAULT_LINES, seed: int = SEED) -> list[str]:
 
 
 def main() -> None:
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("trace_sample.log")
+    default = Path(__file__).resolve().parent.parent / "rust" / "server" / "assets" / "trace_sample.log"
+    target = Path(sys.argv[1]) if len(sys.argv) > 1 else default
     count = int(sys.argv[2]) if len(sys.argv) > 2 else DEFAULT_LINES
     target.write_text("\n".join(generate(count)) + "\n", encoding="utf-8")
     print(f"wrote {count} lines to {target}")

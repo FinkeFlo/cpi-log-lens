@@ -20,7 +20,7 @@ use tokio::task::JoinHandle;
 
 /// The bundled synthetic sample log (see `backend/mock/generate_sample.py`).
 const SAMPLE_NAME: &str = "trace_sample.log";
-const SAMPLE: &[u8] = include_bytes!("../../../../backend/mock/trace_sample.log");
+const SAMPLE: &[u8] = include_bytes!("../../assets/trace_sample.log");
 
 // Literals: a typo fails every test that lists files.
 #[allow(clippy::expect_used)]

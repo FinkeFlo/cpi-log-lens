@@ -46,7 +46,7 @@ pub const ALL: &[Migration] = &[
     Migration {
         version: 1,
         name: "baseline",
-        apply: |c| c.execute_batch(include_str!("../../../../backend/app/migrations/v0001_baseline.sql")),
+        apply: |c| c.execute_batch(include_str!("../../migrations/v0001_baseline.sql")),
     },
     Migration { version: 2, name: "legacy_fixups", apply: legacy_fixups },
     Migration { version: 3, name: "compressed_log_texts", apply: compressed_log_texts },
@@ -54,7 +54,7 @@ pub const ALL: &[Migration] = &[
     Migration {
         version: 5,
         name: "fetch_run_history",
-        apply: |c| c.execute_batch(include_str!("../../../../backend/app/migrations/v0005_fetch_run_history.sql")),
+        apply: |c| c.execute_batch(include_str!("../../migrations/v0005_fetch_run_history.sql")),
     },
 ];
 
@@ -407,19 +407,24 @@ mod tests {
     }
 
     #[test]
-    fn the_migration_list_matches_the_files_of_the_python_backend() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../backend/app/migrations");
-        let re = Regex::new(r"^v(\d{4})_(\w+)\.(sql|py)$").unwrap();
-        let mut files: Vec<(i32, String)> = std::fs::read_dir(dir)
+    fn every_sql_migration_file_is_registered_and_the_versions_are_consecutive() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
+        let re = Regex::new(r"^v(\d{4})_(\w+)\.sql$").unwrap();
+        let files: Vec<(i32, String)> = std::fs::read_dir(dir)
             .unwrap()
-            .filter_map(|entry| {
+            .map(|entry| {
                 let name = entry.unwrap().file_name().into_string().unwrap();
-                re.captures(&name).map(|c| (c[1].parse().unwrap(), c[2].to_owned()))
+                let c = re.captures(&name).unwrap_or_else(|| panic!("{name} is not named vNNNN_name.sql"));
+                (c[1].parse().unwrap(), c[2].to_owned())
             })
             .collect();
-        files.sort();
+        assert!(!files.is_empty());
         let ours: Vec<(i32, String)> = ALL.iter().map(|m| (m.version, m.name.to_owned())).collect();
-        assert_eq!(ours, files, "add a new migration to ALL (and port a .py one) in the same change");
+        for file in &files {
+            assert!(ours.contains(file), "add migrations/v{:04}_{}.sql to ALL in the same change", file.0, file.1);
+        }
+        let versions: Vec<i32> = ALL.iter().map(|m| m.version).collect();
+        assert_eq!(versions, (1..=i32::try_from(ALL.len()).unwrap()).collect::<Vec<_>>());
     }
 
     #[test]
@@ -569,7 +574,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut conn = new_format_file(dir.path());
         // a v1.5.0 file whose logs table was created without compression, holding rows already
-        conn.execute_batch(include_str!("../../../../backend/app/migrations/v0001_baseline.sql")).unwrap();
+        conn.execute_batch(include_str!("../../migrations/v0001_baseline.sql")).unwrap();
         conn.execute_batch(MANY_ROWS).unwrap();
         conn.execute_batch("CHECKPOINT").unwrap();
         assert!(!text_compression(&conn).contains("ZSTD"));
