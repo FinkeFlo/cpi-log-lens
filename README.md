@@ -98,7 +98,6 @@ unset; an invalid value stops the app at start with a message naming the variabl
 | `POOL_ACQUIRE_TIMEOUT_S` | `10` | Max. wait for a free database connection before answering 503. |
 | `WRITE_LOCK_TIMEOUT_S` | `120` | Max. wait of a write for the database writer. |
 | `STATS_CACHE_SECONDS` | `30` | How long the Stats page result is cached. |
-| `WATCHDOG_STALL_SECONDS` | `120` | *(Python image only)* Restart the app if its event loop is blocked this long (`0` = off). The default image ignores it: it has no watchdog (see [Health](#operations)). |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warning`, `error`. |
 | `LOG_FORMAT` | `text` | `text` or `json` (one object per line). |
 
@@ -136,9 +135,10 @@ any. Don't copy the file of a running app: recent changes may only be in the WAL
 protect them like the database.
 
 **Upgrading.** Pull the new image (`docker compose pull && docker compose up -d`, or rebuild from
-source). The default image is the Rust server; it reads the data volume, the environment variables
-and the ports of the earlier Python image unchanged (to go back, see
-[Going back to the Python image](#going-back-to-the-python-image)). On start the app applies pending schema migrations (logged as `migration NNNN …`); the
+source). The image is the Rust server; it reads the data volume, the environment variables and the
+ports of the earlier Python image unchanged, so upgrading from a Python release needs no conversion.
+There is no Python image to go back to any more. On start the app applies pending schema migrations
+(logged as `migration NNNN …`); the
 current version is shown in `GET /api/db/info` (`schema_version`). Back up the database before
 upgrading across releases whose changelog mentions a storage change. Going back to an older app
 version after a schema migration is not supported: the older app refuses to start with a message
@@ -157,7 +157,6 @@ docker compose logs app | grep 'storage upgrade'   # "copied <table>" lines, the
 ```
 
 Remove the line from `.env` afterwards (with it set, every start only checks the file; nothing is converted twice).
-The Python image has a command for it instead: `docker compose run --rm app python -m app.storage`.
 
 The conversion copies every table into a new file (needs free disk space of about the current
 file size, and one to a few minutes for millions of entries), checks the copy, and swaps the files;
@@ -172,33 +171,13 @@ entries (Settings or `RETENTION_DAYS`) keeps the database from growing without l
 not shrink after deletions, but the space is reused.
 
 **Health.** `GET /healthz` reports liveness and the version, `GET /readyz` checks the database. The
-image's `HEALTHCHECK` uses `/healthz` (the image has no curl or Python: it runs `cpi-log-lens healthcheck`). Docker
-only marks a hanging app unhealthy. The Python image also restarted itself when its event loop was blocked
-(`WATCHDOG_STALL_SECONDS`); the Rust server has no such watchdog, because its database work runs on threads of its own.
+image's `HEALTHCHECK` uses `/healthz` (the image has no curl: it runs `cpi-log-lens healthcheck`). Docker
+only marks a hanging app unhealthy. There is no watchdog that restarts the app (`WATCHDOG_STALL_SECONDS` of the
+earlier Python image is accepted and ignored): the database work runs on threads of its own.
 
 **Stopping.** On `docker stop` the app cancels a running fetch, lets the current database write
 finish (up to 5 s), writes all pending changes from the WAL into the database file and closes it.
 Allow enough stop time (Compose: `stop_grace_period: 60s`; `docker run`: `--stop-timeout 60`).
-
-**Going back to the Python image.** The Python implementation stays available for one release as an escape
-hatch, under its own tag. The data volume is shared: both images open the same `/data` (database, logs, backups), so
-switching needs no conversion; stop the one before starting the other.
-
-```bash
-# docker run: the same command as in Quick start with the python tag
-docker run -d --name cpi-log-lens \
-  -p 127.0.0.1:8080:8080 \
-  -v cpi-log-lens-data:/data \
-  --restart unless-stopped --stop-timeout 60 \
-  ghcr.io/finkeflo/cpi-log-lens:python-latest      # or python-<version> to pin one release
-
-# Compose: the override builds Dockerfile.python
-docker compose -f docker-compose.yml -f docker-compose.python.yml up --build -d
-```
-
-Mind the schema migrations (see *Upgrading*): a database that the newer app has migrated cannot be opened by an
-older one, whichever image it is. The Python image is removed once the Rust image has proven itself; please
-[report](https://github.com/FinkeFlo/cpi-log-lens/issues) what made you go back.
 
 ## Troubleshooting
 
@@ -214,7 +193,7 @@ older one, whichever image it is. The Python image is removed once the Rust imag
 
 ## LLM / automation API
 
-Two endpoints allow LLMs or scripts to query logs. Interactive API docs are at `/docs`.
+Two endpoints allow LLMs or scripts to query logs.
 
 `GET /api/query/schema` describes the query API, available filters and configured tenants.
 Errors are HTTP status codes with a JSON body `{"detail": …}`: 404 unknown tenant, schedule, entry or
@@ -285,12 +264,11 @@ original line is kept alongside the parsed fields.
 See [CONTRIBUTING.md](CONTRIBUTING.md). In short:
 
 ```bash
-docker compose -f docker-compose.yml -f compose.dev.yaml up --build   # live reload of the Python backend
-cd rust && FRONTEND_DIR=../frontend cargo run -- serve                 # the Rust server
+scripts/build-css.sh                                      # the UI stylesheet (not in git)
+cd rust && FRONTEND_DIR=../frontend cargo run -- serve    # the server on http://127.0.0.1:8080
 ```
 
-Stack: Rust (axum, DuckDB; the Docker image and the desktop app, see [`rust/README.md`](rust/README.md)); the
-Python backend (FastAPI, DuckDB, httpx) is still in the repository as the reference and as the `python` image ·
+Stack: Rust (axum, DuckDB; the Docker image and the desktop app, see [`rust/README.md`](rust/README.md)) ·
 Alpine.js and Chart.js (vendored in `frontend/vendor/`), Tailwind CSS 4 and daisyUI 5 (built from pinned standalone
 artifacts; no Node.js or npm needed).
 

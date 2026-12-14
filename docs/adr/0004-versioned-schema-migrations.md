@@ -11,7 +11,7 @@ and a file written by a newer app version was opened as if nothing was wrong.
 
 ## Decision
 
-A `schema_version` table and numbered migration files in `backend/app/migrations/`
+A `schema_version` table and numbered migration files in `rust/server/migrations/` (formerly `backend/app/migrations/`)
 (`vNNNN_name.sql`, or `vNNNN_name.py` with `upgrade(conn)`), applied in order by a small runner when
 the database is opened. Each migration runs in one transaction together with its `schema_version`
 row (DuckDB DDL is transactional). Migration 0001 is the former schema (idempotent), 0002 the former
