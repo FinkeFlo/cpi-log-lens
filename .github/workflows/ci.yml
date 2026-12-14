@@ -50,9 +50,9 @@ jobs:
       - name: Frontend modules parse
         # node --check skips files with import statements unless told they are modules
         run: |
-          for f in $(find ../frontend/js -name '*.js'); do
+          while IFS= read -r -d '' f; do
             node --input-type=module --check < "$f" || { echo "::error::$f does not parse"; exit 1; }
-          done
+          done < <(find ../frontend/js -name '*.js' -print0)
           node --check ../scripts/test-rendered-accessibility.mjs
       - name: Browse URL state
         working-directory: .
@@ -125,32 +125,49 @@ jobs:
         run: uv run --locked pytest
 
   image:
+    # Builds each image and runs the same smoke test, browser audits and scan against the container: the default image
+    # (Rust server, Dockerfile) and the Python image (Dockerfile.python), the escape hatch that stays proven until the
+    # Python backend is removed (phase 9 of docs/superpowers/specs/2026-12-10-desktop-app-design.md).
+    name: image (${{ matrix.variant }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { variant: rust, dockerfile: Dockerfile }
+          - { variant: python, dockerfile: Dockerfile.python }
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
           context: .
+          file: ${{ matrix.dockerfile }}
           load: true
-          tags: cpi-log-lens:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          tags: cpi-log-lens:ci-${{ matrix.variant }}
+          # One cache scope per image: they must not overwrite each other. The Rust one holds the compiled
+          # dependencies (DuckDB), which are only rebuilt when Cargo.lock or a manifest changes.
+          cache-from: type=gha,scope=image-${{ matrix.variant }}
+          cache-to: type=gha,mode=max,scope=image-${{ matrix.variant }}
       - name: Smoke test
         run: |
-          docker run -d --name smoke -p 127.0.0.1:8080:8080 -e MOCK=true cpi-log-lens:ci
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
+          docker run -d --name smoke -p 127.0.0.1:8080:8080 -e MOCK=true cpi-log-lens:ci-${{ matrix.variant }}
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
           curl -fsS http://127.0.0.1:8080/ | grep -q "<title>CPI Log Lens</title>"
           curl -fsS http://127.0.0.1:8080/tailwind.css -o /tmp/shipped-tailwind.css
           css_size=$(gzip -n -c /tmp/shipped-tailwind.css | wc -c | tr -d '[:space:]')
           echo "Shipped CSS: ${css_size} bytes gzip"
           test "$css_size" -le 61440
-          docker exec smoke sh -c 'test ! -d /opt/tailwind && ! command -v tailwindcss'
+          # The images have no tailwind tooling: look at the files of the container (works for both images, needs no command in it).
+          files=$(docker export smoke | tar -t)
+          if echo "$files" | grep -E '(^|/)(opt/tailwind|tailwindcss)(/|$)'; then
+            echo "::error::tailwind tooling found in the image"; exit 1
+          fi
           curl -fsS -X POST http://127.0.0.1:8080/api/tenants -H 'Content-Type: application/json' \
             -d '{"id":"demo","name":"DEMO","api_url":"https://example.invalid","oauth_url":"https://example.invalid/token","client_id":"c","client_secret":"s"}'
           curl -fsS -X POST http://127.0.0.1:8080/api/fetch -H 'Content-Type: application/json' \
             -d '{"tenants":["demo"],"log_types":["trace"],"hours":0}'
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             status=$(curl -fsS http://127.0.0.1:8080/api/fetch/status)
             echo "$status" | grep -q '"status":"running"' || break
             sleep 1
@@ -158,11 +175,17 @@ jobs:
           echo "$status"
           echo "$status" | grep -q '"status":"done"'
           echo "$status" | grep -Eq '"imported":[1-9]'
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             [ "$(docker inspect smoke --format '{{.State.Health.Status}}')" = healthy ] && break
             sleep 2
           done
           docker inspect smoke --format '{{.State.Health.Status}}' | grep -qx healthy
+          # Unprivileged user, and the app wrote nothing outside /data (the volume) while running.
+          user=$(docker inspect smoke --format '{{.Config.User}}')
+          echo "User: $user"
+          case "$user" in ''|0|0:*|root|root:*) echo "::error::the image runs as root"; exit 1 ;; esac
+          changed=$(docker diff smoke | grep -v ' /data\(/\|$\)' || true)
+          if [ -n "$changed" ]; then echo "::error::files changed outside /data:"; echo "$changed"; exit 1; fi
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -187,7 +210,7 @@ jobs:
       - name: Scan image (fail on fixable critical/high findings)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: cpi-log-lens:ci
+          image-ref: cpi-log-lens:ci-${{ matrix.variant }}
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"

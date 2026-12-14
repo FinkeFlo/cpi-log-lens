@@ -5,11 +5,15 @@ Thanks for your interest in improving CPI Log Lens.
 ## Development setup
 
 Requirements: Docker. To run the backend directly, [uv](https://docs.astral.sh/uv/) (it installs a
-matching Python if needed).
+matching Python if needed). For the Rust server, a Rust toolchain (see `rust/README.md`).
 
 ```bash
-# Live reload of backend and frontend from the working tree
+# Live reload of the Python backend and the frontend from the working tree
+# (compose.dev.yaml builds Dockerfile.python; the default image, Dockerfile, is the Rust server)
 docker compose -f docker-compose.yml -f compose.dev.yaml up --build
+
+# The Rust server (no live reload; the first build compiles DuckDB, a few minutes)
+cd rust && FRONTEND_DIR=../frontend MOCK=true cargo run -- serve
 ```
 
 Try your changes without a CPI tenant: use **Try demo data** on the start page, or run with
@@ -48,9 +52,20 @@ a minute and a half). They start the server as a real process and talk plain HTT
 the API promises independently of how it is implemented. A change to an endpoint, a field, a filter or an error
 gets a contract test as well; see `contract/README.md`.
 
-The Rust implementation that will replace the Python backend (plan:
+The Rust implementation that replaces the Python backend (plan:
 `docs/superpowers/specs/2026-12-10-desktop-app-design.md`) lives in `rust/`; see `rust/README.md` for its checks.
-Until phase 6 of that plan the Python backend stays the reference: the contract tests decide what is right.
+Since phase 7 the Docker image is the Rust server. The Python backend stays the reference until phase 9: the contract
+tests decide what is right, and it stays buildable as `Dockerfile.python` (the `python` image, an escape hatch).
+
+**Docker images.** `docker build -t cpi-log-lens .` builds the Rust image (`Dockerfile`), `docker build -f
+Dockerfile.python -t cpi-log-lens:python .` the Python one. Each has its own allow-list ignore file
+(`Dockerfile.dockerignore`, `Dockerfile.python.dockerignore`; BuildKit reads them instead of `.dockerignore`):
+a file the build needs must be allowed there. The Rust build compiles the dependencies in a layer of their own, so a
+change to Rust sources rebuilds in seconds, while a change to `Cargo.lock` or a manifest compiles DuckDB again (a few
+minutes). The server crate embeds a few files of the Python backend (`backend/app/migrations/*.sql`,
+`backend/mock/trace_sample.log`); they are in the Rust build context for that reason. The `image` job of `ci.yml`
+builds both images, runs the same smoke test, axe audit and end-to-end journey against each container and scans each
+with Trivy. The runtime image has no curl or Python: `cpi-log-lens healthcheck` is the `HEALTHCHECK`.
 
 Tests live in `backend/tests/`. `uv run pytest -m perf` runs the scale tests (`tests/test_scale.py`, 1 million
 entries, about 5 s): importing a 150 MB file with a small DuckDB memory limit must not grow the process by anything
@@ -136,7 +151,7 @@ before the change. Do not lower a coverage or quality gate to get a change throu
   `docker`, `ci`, `docs`. The body explains *why*. Release notes and versions are generated from
   these messages.
 - Keep refactoring and behavior changes in separate commits.
-- CI must pass (lint, formatting, type check, tests, dependency audit, image build and smoke test). Describe how you
+- CI must pass (lint, formatting, type check, tests, dependency audit, image builds and smoke tests). Describe how you
   tested the change in the pull request, including the failing test from the [test-first](#test-first) step.
 - Update the README configuration table when you add or change an environment variable.
 
