@@ -3,11 +3,8 @@
 # publishes the multi-arch images to GHCR in the same workflow (tags created
 # with GITHUB_TOKEN do not trigger other workflows).
 #
-# Two images, each built per platform on a native runner (compiling DuckDB under QEMU emulation would take hours) and
-# then merged into one multi-arch manifest:
-#   - the Rust server (Dockerfile): 1.4.2, 1.4, 1 and latest, as before
-#   - the Python image (Dockerfile.python), the escape hatch: python-1.4.2 and python-latest. It is removed with the
-#     Python backend (phase 9 of docs/superpowers/specs/2026-12-10-desktop-app-design.md).
+# The image (Dockerfile) is built per platform on a native runner (compiling DuckDB under QEMU emulation would take
+# hours) and then merged into one multi-arch manifest, tagged 1.4.2, 1.4, 1 and latest.
 name: release
 
 on:
@@ -39,7 +36,7 @@ jobs:
 
   image:
     # One image per platform, pushed by digest without a tag: the tags are put on the merged manifest below.
-    name: image (${{ matrix.variant }}, ${{ matrix.platform }})
+    name: image (${{ matrix.platform }})
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ${{ matrix.runner }}
@@ -52,10 +49,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { variant: rust, dockerfile: Dockerfile, platform: linux/amd64, runner: ubuntu-latest }
-          - { variant: rust, dockerfile: Dockerfile, platform: linux/arm64, runner: ubuntu-24.04-arm }
-          - { variant: python, dockerfile: Dockerfile.python, platform: linux/amd64, runner: ubuntu-latest }
-          - { variant: python, dockerfile: Dockerfile.python, platform: linux/arm64, runner: ubuntu-24.04-arm }
+          - { platform: linux/amd64, runner: ubuntu-latest }
+          - { platform: linux/arm64, runner: ubuntu-24.04-arm }
     steps:
       - uses: actions/checkout@v7
         with:
@@ -87,7 +82,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: ${{ matrix.dockerfile }}
+          file: Dockerfile
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
@@ -96,8 +91,8 @@ jobs:
           provenance: mode=max
           sbom: true
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=release-${{ matrix.variant }}-${{ env.PLATFORM_PAIR }}
-          cache-to: type=gha,mode=max,scope=release-${{ matrix.variant }}-${{ env.PLATFORM_PAIR }}
+          cache-from: type=gha,scope=release-rust-${{ env.PLATFORM_PAIR }}
+          cache-to: type=gha,mode=max,scope=release-rust-${{ env.PLATFORM_PAIR }}
       - name: Export digest
         run: |
           mkdir -p "$RUNNER_TEMP/digests"
@@ -105,39 +100,34 @@ jobs:
           touch "$RUNNER_TEMP/digests/${digest#sha256:}"
       - uses: actions/upload-artifact@v7
         with:
-          name: digests-${{ matrix.variant }}-${{ env.PLATFORM_PAIR }}
+          name: digests-${{ env.PLATFORM_PAIR }}
           path: ${{ runner.temp }}/digests/*
           if-no-files-found: error
           retention-days: 1
 
   merge:
-    # One multi-arch manifest per image from the digests of its platforms, with the tags, then the scan of that digest.
-    name: merge (${{ matrix.variant }})
+    # One multi-arch manifest from the digests of the platforms, with the tags, then the scan of that digest.
+    name: merge
     needs: [release-please, image]
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [rust, python]
     steps:
       - name: Image name (lowercase)
         env:
           VERSION: ${{ needs.release-please.outputs.version }}
         run: |
-          # The tags of both images are made from the version: never merge with an empty one.
+          # The tags are made from the version: never merge with an empty one.
           test -n "$VERSION" || { echo "::error::release-please did not report a version"; exit 1; }
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v8
         with:
           path: ${{ runner.temp }}/digests
-          pattern: digests-${{ matrix.variant }}-*
+          pattern: digests-*
           merge-multiple: true
-      - id: meta-rust
-        if: matrix.variant == 'rust'
+      - id: meta
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE }}
@@ -147,16 +137,6 @@ jobs:
             type=semver,pattern={{major}}.{{minor}},value=${{ needs.release-please.outputs.tag_name }}
             type=semver,pattern={{major}},value=${{ needs.release-please.outputs.tag_name }}
             type=raw,value=latest
-      - id: meta-python
-        if: matrix.variant == 'python'
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ env.IMAGE }}
-          # python-1.4.2 and python-latest; never the plain `latest`, which belongs to the Rust image
-          flavor: latest=false
-          tags: |
-            type=raw,value=python-${{ needs.release-please.outputs.version }}
-            type=raw,value=python-latest
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
@@ -166,7 +146,7 @@ jobs:
       - name: Create the manifest and push the tags
         working-directory: ${{ runner.temp }}/digests
         env:
-          TAGS_JSON: ${{ matrix.variant == 'rust' && steps.meta-rust.outputs.json || steps.meta-python.outputs.json }}
+          TAGS_JSON: ${{ steps.meta.outputs.json }}
         run: |
           tag_args=()
           while read -r tag; do tag_args+=(-t "$tag"); done < <(jq -r '.tags[]' <<< "$TAGS_JSON")
@@ -176,7 +156,7 @@ jobs:
       - id: digest
         name: Digest of the merged manifest
         env:
-          TAG: ${{ matrix.variant == 'rust' && needs.release-please.outputs.version || format('python-{0}', needs.release-please.outputs.version) }}
+          TAG: ${{ needs.release-please.outputs.version }}
         run: |
           docker buildx imagetools inspect "$IMAGE:$TAG"
           digest=$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{json .Manifest}}' | jq -r .digest)
