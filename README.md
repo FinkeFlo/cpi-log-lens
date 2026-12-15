@@ -195,6 +195,12 @@ Allow enough stop time (Compose: `stop_grace_period: 60s`; `docker run`: `--stop
 
 Two endpoints allow LLMs or scripts to query logs.
 
+The **Copy for LLM** button in the navbar copies short plain-text instructions to paste into a local
+LLM (an agent with a shell, or a chat). They contain the app's own address, say to read
+`GET /api/query/schema` first and to ask the user which tenant to check when `available_tenants`
+lists several, name `POST /api/query`, `GET /api/stats` and `GET /api/logs`, and tell the LLM to use
+only this API for CPI logs, to keep the data local and to answer in the user's language.
+
 `GET /api/query/schema` describes the query API, available filters and configured tenants.
 Errors are HTTP status codes with a JSON body `{"detail": …}`: 404 unknown tenant, schedule, entry or
 run; 409 a fetch is already running (with its `job_id`) or none is running; 422 invalid input

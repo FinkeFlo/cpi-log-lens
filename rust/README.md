@@ -130,9 +130,10 @@ cd ../contract && uv run --locked pytest     # the default server is ../rust/tar
 | The contract suite (`contract/`, the specification) | `contract` | `uv run --locked pytest` in `contract/` |
 | The main journey in a real browser (demo import, filters, shareable address, drawer, fetch selection, stats) | `browser` | `scripts/test-e2e.mjs` |
 | The rendered accessibility audit with axe-core (pages, dialogs, mobile menu) | `browser` | `scripts/test-rendered-accessibility.mjs` |
+| The "Copy for LLM" button (copied text with the app's address, toast, narrow screen) | `browser` | `scripts/test-llm-copy.mjs` |
 | 1 million entries: import with a 256 MB DuckDB limit (memory growth < 450 MB, < 60 s), pages and filters < 1 s, grep and statistics < 2 s | `scale` | `tests/scale.rs` |
 
-The browser tools are pinned to the versions of `ci.yml` (Playwright and axe-core); change both together. The two
+The browser tools are pinned to the versions of `ci.yml` (Playwright and axe-core); change both together. The
 scripts start the server themselves when `SERVER_CMD` is set (`{port}` stands for a free port) and stop it at the end;
 without it they use the running app at `CPI_LOG_LENS_URL`, as `ci.yml` does with the container.
 
@@ -146,7 +147,7 @@ cd rust && cargo build --release && cd ..
 # the pinned tools: see the "Install pinned browser test tools" step of rust.yml for the install into $TOOLS
 PLAYWRIGHT_MODULE=$TOOLS/node_modules/playwright/index.mjs AXE_CORE_PATH=$TOOLS/node_modules/axe-core/axe.min.js \
   SERVER_CMD="rust/target/release/cpi-log-lens serve --port {port}" MOCK=true DB_PATH=/tmp/e2e/cpi.duckdb \
-  node scripts/test-rendered-accessibility.mjs        # and scripts/test-e2e.mjs
+  node scripts/test-rendered-accessibility.mjs        # and scripts/test-e2e.mjs, scripts/test-llm-copy.mjs
 
 cd rust && cargo test --release -p cpi-log-lens-server --test scale -- --ignored --nocapture
 ```
