@@ -84,6 +84,11 @@
       CPI Log Lens
     </a>
   </div>
+  <button type="button" class="btn btn-ghost btn-sm" x-data="llmCopy" @click="copy()" aria-label="Copy for LLM"
+          title="Copy instructions that tell a local LLM where these logs are and how to query them">
+    <svg class="w-4 h-4" aria-hidden="true" focusable="false"><use href="/icons.svg#copy"></use></svg>
+    <span class="hidden sm:inline">Copy for LLM</span>
+  </button>
   <button type="button" class="mobile-nav-toggle btn btn-ghost btn-sm" aria-controls="primary-navigation"
           :aria-expanded="$store.route.mobileNavOpen"
           @click="$store.route.mobileNavOpen = !$store.route.mobileNavOpen">

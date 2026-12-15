@@ -5,10 +5,10 @@ name: rust
 
 on:
   pull_request:
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-llm-copy.mjs", "scripts/test-rendered-accessibility.mjs", ".github/workflows/rust.yml"]
   push:
     branches: [main]
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-llm-copy.mjs", "scripts/test-rendered-accessibility.mjs", ".github/workflows/rust.yml"]
 
 permissions:
   contents: read
@@ -147,6 +147,14 @@ jobs:
           DB_PATH: ${{ runner.temp }}/e2e-data/cpi.duckdb
           LOGS_DIR: ${{ runner.temp }}/e2e-data/logs
         run: node scripts/test-e2e.mjs
+      - name: Copy for LLM button
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/axe-browser/node_modules/playwright/index.mjs
+          SERVER_CMD: ${{ github.workspace }}/rust/target/release/cpi-log-lens serve --port {port}
+          MOCK: "true"
+          DB_PATH: ${{ runner.temp }}/llm-copy-data/cpi.duckdb
+          LOGS_DIR: ${{ runner.temp }}/llm-copy-data/logs
+        run: node scripts/test-llm-copy.mjs
 
   scale:
     # 1 million entries imported with a small DuckDB memory limit, then the common queries timed. Release build, as
