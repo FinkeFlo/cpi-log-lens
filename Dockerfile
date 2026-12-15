@@ -18,7 +18,7 @@ RUN chmod +x scripts/build-css.sh \
 # ── Rust build stage ──────────────────────────────────────────────────────────
 # Debian 12 like the runtime image below (the binary links glibc dynamically). Bump the Rust version here
 # together with `rust-version` in rust/Cargo.toml when it needs to.
-FROM rust:1.97-bookworm AS rust-builder
+FROM rust:1.100-bookworm AS rust-builder
 ENV CARGO_TERM_COLOR=never \
     CARGO_INCREMENTAL=0
 WORKDIR /build/rust
