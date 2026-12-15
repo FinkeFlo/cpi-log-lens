@@ -1,4 +1,4 @@
-//! The log list and the entry detail, the Browse page (`backend/app/api/logs.py`).
+//! The log list and the entry detail, the Browse page.
 
 use crate::AppState;
 use crate::error::ApiError;

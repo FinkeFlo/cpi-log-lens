@@ -1,4 +1,4 @@
-//! Database administration: size and entry count, clear, delete old entries, backups (`backend/app/api/admin.py`).
+//! Database administration: size and entry count, clear, delete old entries, backups.
 
 use crate::AppState;
 use crate::error::ApiError;

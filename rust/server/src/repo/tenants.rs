@@ -1,4 +1,4 @@
-//! Tenants (CPI connections), `repositories/tenants.py`.
+//! Tenants (CPI connections).
 
 use duckdb::{Connection, OptionalExt, Row, params};
 use serde_json::{Value, json};

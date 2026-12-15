@@ -1,4 +1,4 @@
-//! `/api/tenants`: create, list, update, delete and the connection tests (`backend/app/api/tenants.py`).
+//! `/api/tenants`: create, list, update, delete and the connection tests.
 
 use crate::AppState;
 use crate::error::ApiError;
@@ -18,7 +18,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/tenants", get(list).post(create))
         // `test` is a valid tenant id, and a static route hides `/api/tenants/{tenant_id}` for every method: PUT and
-        // DELETE must still reach a tenant that is called `test` (as in the Python backend), only POST is the test.
+        // DELETE must still reach a tenant that is called `test`, only POST is the test.
         .route("/api/tenants/test", post(test_details).put(update_test).delete(remove_test))
         .route("/api/tenants/{tenant_id}", put(update).delete(remove))
         .route("/api/tenants/{tenant_id}/test", post(test_saved))

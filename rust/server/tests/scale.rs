@@ -1,5 +1,5 @@
-//! Behaviour with a lot of data: memory while importing and the speed of the common queries. The Rust counterpart of
-//! `backend/tests/test_scale.py`, with the same data and the same thresholds.
+//! Behaviour with a lot of data: memory while importing and the speed of the common queries.
+//! The data and the thresholds are those of the scale test of the earlier Python implementation.
 //!
 //! Ignored by default (about 150 MB of data), CI runs it in the release build:
 //!
@@ -32,7 +32,7 @@ use tower::ServiceExt;
 
 const IFLOWS: i64 = 50;
 const NEEDLE_EVERY: i64 = 5000;
-/// Peak memory growth while importing, in MB (the limit of the Python test).
+/// Peak memory growth while importing, in MB.
 const MAX_GROWTH_MB: f64 = 450.0;
 
 /// A trace file of `rows` synthetic entries: 5 % errors, 50 IFlows, a rare word every 5000 rows, one row per second

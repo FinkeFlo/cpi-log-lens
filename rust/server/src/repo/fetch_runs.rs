@@ -1,4 +1,4 @@
-//! History of fetch jobs (`backend/app/repositories/fetch_runs.py`).
+//! History of fetch jobs.
 
 use crate::moment::{self, Stamp};
 use duckdb::{Connection, OptionalExt, Row, params, params_from_iter};

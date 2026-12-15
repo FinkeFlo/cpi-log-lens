@@ -1,4 +1,4 @@
-//! Parser for CPI trace and HTTP log files (`backend/app/parsing/cpi_log.py`).
+//! Parser for CPI trace and HTTP log files.
 //!
 //! A line has 15 `#`-separated fields:
 //! `Timestamp # Timezone # Level # Logger # User # Thread # Category # … # Message # - # IP # Node`

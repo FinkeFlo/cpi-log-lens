@@ -1,5 +1,5 @@
 //! The fetch job: download log files from CPI and import them, one job at a time, with progress events for
-//! subscribers (`backend/app/services/fetch.py`).
+//! subscribers.
 //!
 //! At most one job runs at a time, whoever starts it (UI, API, scheduler). Every run is recorded in `fetch_runs`.
 

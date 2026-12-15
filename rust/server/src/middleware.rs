@@ -1,4 +1,4 @@
-//! Network guards and the request log (`backend/app/api/middleware.py`).
+//! Network guards and the request log.
 //!
 //! Safe defaults for an app on the user's machine without login:
 //! - Only requests addressed to an allowed host name are served. This blocks DNS rebinding, where a web page

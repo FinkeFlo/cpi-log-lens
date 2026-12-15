@@ -1,4 +1,4 @@
-//! The natural-language summary of a `/api/query` result for LLM tools (`backend/app/services/query.py`).
+//! The natural-language summary of a `/api/query` result for LLM tools.
 
 pub const MAX_LIMIT: i64 = 200;
 

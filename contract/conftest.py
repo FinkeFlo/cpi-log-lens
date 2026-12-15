@@ -5,8 +5,11 @@ implementation of the API:
 
     CONTRACT_SERVER_CMD   command that starts the server; `{port}` is replaced by a free port. It must
                           run the server itself, not through a wrapper that would outlive a signal.
-                          Default: the Python backend (uvicorn from its virtual environment).
-    CONTRACT_SERVER_CWD   working directory of that command. Default: ../backend
+                          Default: the release build of the server in this repository,
+                          `rust/target/release/cpi-log-lens serve --port {port}` (build it first with
+                          `cargo build --release -p cpi-log-lens` in rust/).
+    CONTRACT_SERVER_CWD   working directory of that command. Default: the repository root, so that the
+                          server finds the UI in `frontend/`.
     CONTRACT_SCOPE_FILE   optional: a text file with one test id prefix per line (`#` starts a comment). Only
                           tests whose id starts with one of them run. For a server that does not implement
                           the whole API yet. Without it, everything runs.
@@ -31,8 +34,9 @@ import pytest
 from mock_cpi import MockCpi, MockServer
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT_CMD = ".venv/bin/uvicorn app.main:app --host 127.0.0.1 --port {port}"
-DEFAULT_CWD = ROOT.parent / "backend"
+DEFAULT_CWD = ROOT.parent
+DEFAULT_BINARY = DEFAULT_CWD / "rust" / "target" / "release" / "cpi-log-lens"
+DEFAULT_CMD = f"{shlex.quote(str(DEFAULT_BINARY))} serve --port {{port}}"
 START_TIMEOUT_S = 90
 STOP_TIMEOUT_S = 60
 
@@ -151,9 +155,12 @@ class ServerFactory:
 
 @pytest.fixture(scope="session")
 def server_ready() -> None:
-    if "CONTRACT_SERVER_CMD" not in os.environ:
-        # The default server is the Python backend: make sure its virtual environment is there.
-        subprocess.run(["uv", "sync", "--locked"], cwd=DEFAULT_CWD, check=True, capture_output=True)
+    if "CONTRACT_SERVER_CMD" not in os.environ and not DEFAULT_BINARY.is_file():
+        pytest.exit(
+            f"{DEFAULT_BINARY} does not exist: build it with `cargo build --release -p cpi-log-lens` in rust/, "
+            "or set CONTRACT_SERVER_CMD",
+            returncode=2,
+        )
 
 
 @pytest.fixture

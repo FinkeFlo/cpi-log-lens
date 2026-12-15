@@ -1,4 +1,4 @@
-//! An in-process fake of the CPI OAuth token endpoint and the LogFiles OData API (`backend/app/cpi/fake.py`).
+//! An in-process fake of the CPI OAuth token endpoint and the LogFiles OData API.
 //!
 //! It serves the bundled sample log for the demo tenant and MOCK mode, and any files a test adds, on a loopback
 //! port, so the real client runs end to end. Like the real API, `$value` streams the file decompressed. Status
@@ -18,9 +18,9 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::task::JoinHandle;
 
-/// The bundled synthetic sample log (see `backend/mock/generate_sample.py`).
+/// The bundled synthetic sample log (`scripts/generate-sample-log.py` makes it).
 const SAMPLE_NAME: &str = "trace_sample.log";
-const SAMPLE: &[u8] = include_bytes!("../../../../backend/mock/trace_sample.log");
+const SAMPLE: &[u8] = include_bytes!("../../assets/trace_sample.log");
 
 // Literals: a typo fails every test that lists files.
 #[allow(clippy::expect_used)]

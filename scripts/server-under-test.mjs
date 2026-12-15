@@ -3,12 +3,12 @@ import net from 'node:net';
 
 // The app the browser scripts (test-e2e.mjs, test-rendered-accessibility.mjs) run against.
 //
-// Without SERVER_CMD the app is already running: CPI_LOG_LENS_URL (default http://127.0.0.1:8080) says where, as
-// before (the CI job for the Python image starts a container and then runs the scripts).
+// Without SERVER_CMD the app is already running: CPI_LOG_LENS_URL (default http://127.0.0.1:8080) says where (the
+// image job of ci.yml starts a container and then runs the scripts).
 //
 // With SERVER_CMD the script starts the server itself, on a free port, and stops it at the end. `{port}` in the
 // command is replaced by the port; the command is split at white space (no shell, no quotes), the environment is the
-// script's own, the working directory is the current one. The Rust server in CI:
+// script's own, the working directory is the current one. The server in CI (rust.yml):
 //   SERVER_CMD="rust/target/release/cpi-log-lens serve --port {port}" DB_PATH=... node scripts/test-e2e.mjs
 const START_TIMEOUT_MS = 60_000;
 const STOP_TIMEOUT_MS = 15_000;

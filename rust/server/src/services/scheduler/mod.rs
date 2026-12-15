@@ -1,4 +1,4 @@
-//! Recurring fetch schedules and the automatic retention (`backend/app/services/scheduler.py`, which used APScheduler).
+//! Recurring fetch schedules and the automatic retention.
 //!
 //! The schedules stay in the `fetch_schedules` table. Every enabled one is an entry of the in-memory [`Timetable`],
 //! rebuilt after every change. One task wakes up when something is due, starts the fetches through the

@@ -1,4 +1,4 @@
-//! The query API for scripts and LLM tools. External tools depend on these shapes (`backend/app/api/query.py`).
+//! The query API for scripts and LLM tools. External tools depend on these shapes.
 
 use crate::AppState;
 use crate::api::query_schema::query_schema;

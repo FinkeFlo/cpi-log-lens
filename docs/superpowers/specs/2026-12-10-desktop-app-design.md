@@ -1,6 +1,6 @@
 # Desktop app and Rust migration (macOS first, Windows second)
 
-Status: phases 0 (contract suite, merged in #70) and 1 (spike, recommendation: go) are done; the maintainer has approved only those. Phases 2 and later need a go each, 7 and 9 explicitly. Replaces the first draft (pywebview + PyInstaller), which stays as the fallback.
+Status: phases 0 (contract suite, merged in #70) and 1 (spike, recommendation: go) are done; the maintainer has approved only those. Phases 2 and later need a go each, 7 and 9 explicitly. Replaces the first draft (pywebview + PyInstaller), which stays as the fallback. Phase 9 (removing the Python backend) is done.
 
 ## Why
 

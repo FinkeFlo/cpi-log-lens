@@ -1,0 +1,1300 @@
+{
+ "plain": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 0",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 0#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:01:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 1",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:01:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 1#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:02:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 2",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:02:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 2#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:03:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 3",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:03:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 3#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:04:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 4",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:04:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 4#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:05:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 5",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:05:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 5#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:06:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 6",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:06:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 6#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:07:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 7",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:07:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 7#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:08:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 8",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:08:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 8#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:09:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 9",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:09:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 9#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "no-final-newline": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 0",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 0#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:01:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 1",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:01:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 1#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:02:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 2",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:02:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 2#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:03:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 3",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:03:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 3#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:04:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 4",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:04:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 4#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:05:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 5",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:05:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 5#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:06:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 6",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:06:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 6#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:07:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 7",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:07:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 7#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:08:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 8",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:08:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 8#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:09:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 9",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:09:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 9#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "crlf": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 0",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 0#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:01:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 1",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:01:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 1#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:02:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 2",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:02:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 2#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:03:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 3",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:03:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 3#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:04:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 4",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:04:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 4#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:05:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 5",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:05:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 5#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:06:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 6",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:06:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 6#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:07:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 7",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:07:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 7#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:08:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 8",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:08:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 8#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:09:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 9",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:09:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 9#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "lone-cr": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 0",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 0#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:01:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 1",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:01:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 1#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:02:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 2",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:02:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 2#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:03:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 3",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:03:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 3#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:04:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 4",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:04:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 4#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:05:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 5",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:05:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 5#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:06:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 6",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:06:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 6#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:07:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 7",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:07:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 7#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:08:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 8",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:08:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 8#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:09:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 9",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:09:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 9#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "mixed-line-ends": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "a",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#a#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "b",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#b#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "c",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#c#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "garbage-first": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 0",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 0#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:01:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 1",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:01:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 1#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:02:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 2",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:02:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 2#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": [
+     [
+      1,
+      "garbage"
+     ],
+     [
+      2,
+      ""
+     ]
+    ]
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:03:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 3",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:03:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 3#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:04:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 4",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:04:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 4#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:05:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 5",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:05:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 5#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:06:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 6",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:06:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 6#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:07:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 7",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:07:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 7#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:08:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 8",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:08:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 8#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:09:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 9",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:09:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 9#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "only-garbage": {
+  "batches": [
+   {
+    "rows": [],
+    "unparsed": [
+     [
+      1,
+      "one"
+     ],
+     [
+      2,
+      "two"
+     ]
+    ]
+   }
+  ]
+ },
+ "continuations": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "boom\nat A.b(A.java:1)\n\n\tat C",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#boom#-#192.0.2.10#1\nat A.b(A.java:1)\n\n\tat C"
+     ],
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "next",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#next#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "threads": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "hello",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 35 - timer://Demo_Flow#cat#na#na#na#na#hello#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Poll",
+      "hello",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#scheduler-Demo_Poll_Worker-1#cat#na#na#na#na#hello#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Order_to_S4",
+      "hello",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#1737238118820-Demo_Order_to_S4_Worker-3#cat#na#na#na#na#hello#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Plain",
+      "hello",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#123-Demo_Plain#cat#na#na#na#na#hello#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "http-nio-8080-exec-5",
+      "hello",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#http-nio-8080-exec-5#cat#na#na#na#na#hello#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "padded",
+      "hello",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#  padded  #cat#na#na#na#na#hello#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "",
+      "hello",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous##cat#na#na#na#na#hello#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Camel ()",
+      "hello",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel ()#cat#na#na#na#na#hello#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "scheduler-",
+      "hello",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#scheduler-#cat#na#na#na#na#hello#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "42-",
+      "hello",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#42-#cat#na#na#na#na#hello#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "white-space": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg",
+      "192.0.2.10",
+      "2",
+      "2026-01-15 08:00:00#+0000#\u001cINFO\u001f#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na# msg #-#192.0.2.10#2"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "invalid-utf8": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "caf�\n�� broken",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#caf�#-#192.0.2.10#1\n�� broken"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "unicode": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "Grüße 日本語 😀",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#Grüße 日本語 😀#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "empty-fields": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "",
+      "",
+      "anon",
+      "na#na#",
+      "",
+      "",
+      "2026-01-15 08:00:00#+0000####anon####na#na#na#na##-##"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "hash-in-message": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "a#b#c",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#a#b#c#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "bom": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:01:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 1",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:01:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 1#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:02:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 2",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:02:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 2#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:03:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 3",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:03:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 3#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": [
+     [
+      1,
+      "﻿2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 0#-#192.0.2.10#1"
+     ]
+    ]
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:04:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 4",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:04:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 4#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:05:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 5",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:05:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 5#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:06:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 6",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:06:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 6#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:07:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 7",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:07:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 7#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:08:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 8",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:08:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 8#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:09:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 9",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:09:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 9#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "gzip": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 0",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 0#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:01:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 1",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:01:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 1#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:02:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 2",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:02:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 2#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:03:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 3",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:03:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 3#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:04:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 4",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:04:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 4#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:05:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 5",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:05:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 5#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:06:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 6",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:06:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 6#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:07:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 7",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:07:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 7#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:08:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 8",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:08:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 8#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:09:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 9",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:09:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 9#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "gzip-two-members": {
+  "batches": [
+   {
+    "rows": [
+     [
+      "2026-01-15 08:00:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 0",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:00:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 0#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:01:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 1",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:01:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 1#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:02:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 2",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:02:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 2#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:03:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 3",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:03:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 3#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:04:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 4",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:04:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 4#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:05:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 5",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:05:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 5#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:06:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 6",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:06:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 6#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:07:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 7",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:07:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 7#-#192.0.2.10#1"
+     ],
+     [
+      "2026-01-15 08:08:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 8",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:08:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 8#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   },
+   {
+    "rows": [
+     [
+      "2026-01-15 08:09:00",
+      "INFO",
+      "com.example.Logger",
+      "Demo_Flow",
+      "msg 9",
+      "192.0.2.10",
+      "1",
+      "2026-01-15 08:09:00#+0000#INFO#com.example.Logger#anonymous#Camel (Demo_Flow) thread 1 - x#cat#na#na#na#na#msg 9#-#192.0.2.10#1"
+     ]
+    ],
+    "unparsed": []
+   }
+  ]
+ },
+ "empty": {
+  "batches": []
+ }
+}

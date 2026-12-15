@@ -1,7 +1,7 @@
-//! Versioned schema migrations (`backend/app/migrations/`).
+//! Versioned schema migrations.
 //!
-//! The `.sql` migrations are the files of the Python backend, shared through `include_str!`; the Python ones
-//! (`.py`) are ported below. They run in order of their number at start-up, each in its own transaction together
+//! The `.sql` migrations are the files in `rust/server/migrations`, embedded with `include_str!`; the others are
+//! functions below. They run in order of their number at start-up, each in its own transaction together
 //! with its row in `schema_version`, so a failed migration leaves no trace and runs again on the next start.
 //! Migrations that have run are never changed; a schema change is a new file with the next number, which has
 //! to be registered in `ALL` (a test fails when the lists differ).
@@ -41,12 +41,12 @@ impl std::fmt::Debug for Migration {
     }
 }
 
-/// All migrations, in order. `v0001` to `v0005` are the Python backend's.
+/// All migrations, in order. `v0001` to `v0005` were also applied by the earlier Python implementation.
 pub const ALL: &[Migration] = &[
     Migration {
         version: 1,
         name: "baseline",
-        apply: |c| c.execute_batch(include_str!("../../../../backend/app/migrations/v0001_baseline.sql")),
+        apply: |c| c.execute_batch(include_str!("../../migrations/v0001_baseline.sql")),
     },
     Migration { version: 2, name: "legacy_fixups", apply: legacy_fixups },
     Migration { version: 3, name: "compressed_log_texts", apply: compressed_log_texts },
@@ -54,7 +54,7 @@ pub const ALL: &[Migration] = &[
     Migration {
         version: 5,
         name: "fetch_run_history",
-        apply: |c| c.execute_batch(include_str!("../../../../backend/app/migrations/v0005_fetch_run_history.sql")),
+        apply: |c| c.execute_batch(include_str!("../../migrations/v0005_fetch_run_history.sql")),
     },
 ];
 
@@ -407,19 +407,28 @@ mod tests {
     }
 
     #[test]
-    fn the_migration_list_matches_the_files_of_the_python_backend() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../backend/app/migrations");
-        let re = Regex::new(r"^v(\d{4})_(\w+)\.(sql|py)$").unwrap();
-        let mut files: Vec<(i32, String)> = std::fs::read_dir(dir)
+    fn every_sql_migration_file_is_registered_and_the_versions_are_consecutive() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("migrations");
+        let re = Regex::new(r"^v(\d{4})_(\w+)\.sql$").unwrap();
+        let files: Vec<(i32, String)> = std::fs::read_dir(dir)
             .unwrap()
             .filter_map(|entry| {
                 let name = entry.unwrap().file_name().into_string().unwrap();
-                re.captures(&name).map(|c| (c[1].parse().unwrap(), c[2].to_owned()))
+                // Only .sql files are migrations; other entries (an editor's or the OS's files) are ignored.
+                if !name.ends_with(".sql") {
+                    return None;
+                }
+                let c = re.captures(&name).unwrap_or_else(|| panic!("{name} is not named vNNNN_name.sql"));
+                Some((c[1].parse().unwrap(), c[2].to_owned()))
             })
             .collect();
-        files.sort();
+        assert!(!files.is_empty());
         let ours: Vec<(i32, String)> = ALL.iter().map(|m| (m.version, m.name.to_owned())).collect();
-        assert_eq!(ours, files, "add a new migration to ALL (and port a .py one) in the same change");
+        for file in &files {
+            assert!(ours.contains(file), "add migrations/v{:04}_{}.sql to ALL in the same change", file.0, file.1);
+        }
+        let versions: Vec<i32> = ALL.iter().map(|m| m.version).collect();
+        assert_eq!(versions, (1..=i32::try_from(ALL.len()).unwrap()).collect::<Vec<_>>());
     }
 
     #[test]
@@ -569,7 +578,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut conn = new_format_file(dir.path());
         // a v1.5.0 file whose logs table was created without compression, holding rows already
-        conn.execute_batch(include_str!("../../../../backend/app/migrations/v0001_baseline.sql")).unwrap();
+        conn.execute_batch(include_str!("../../migrations/v0001_baseline.sql")).unwrap();
         conn.execute_batch(MANY_ROWS).unwrap();
         conn.execute_batch("CHECKPOINT").unwrap();
         assert!(!text_compression(&conn).contains("ZSTD"));

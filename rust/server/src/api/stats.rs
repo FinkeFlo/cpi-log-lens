@@ -1,4 +1,4 @@
-//! Statistics for the Stats page (`backend/app/api/stats.py`).
+//! Statistics for the Stats page.
 
 use crate::AppState;
 use crate::api::logs::TenantOnly;

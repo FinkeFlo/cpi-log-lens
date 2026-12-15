@@ -21,7 +21,7 @@ pub fn serve_ui<S: Clone + Send + Sync + 'static>(router: Router<S>, frontend_di
         let files = ServeDir::new(frontend_dir).append_index_html_on_directories(true).fallback(tower::service_fn(
             |_request: Request| async { Ok::<_, Infallible>(not_found().await.into_response()) },
         ));
-        // Files are only read, never written: any other method is not allowed, as in the Python backend.
+        // Files are only read, never written: any other method is not allowed.
         router.fallback_service(tower::service_fn(move |request: Request| {
             let files = files.clone();
             async move {

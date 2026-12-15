@@ -1,4 +1,4 @@
-//! Recurring fetch schedules (`backend/app/repositories/schedules.py`). `tenants` and `log_types` are stored as JSON
+//! Recurring fetch schedules. `tenants` and `log_types` are stored as JSON
 //! arrays of text.
 
 use crate::moment::{self, Stamp};

@@ -1,5 +1,5 @@
 //! The DuckDB database: one serialized writer thread and a bounded pool of read connections, both off the async
-//! runtime, with timeouts and a clean shutdown (ADR 1, `backend/app/repositories/database.py`).
+//! runtime, with timeouts and a clean shutdown (ADR 1).
 //!
 //! Writes go through the single main connection on a thread of their own; DuckDB allows one writer at a time.
 //! Reads use connections cloned from it (MVCC snapshots), so browsing stays responsive while a large import
@@ -655,5 +655,87 @@ mod tests {
         let error = Database::open(&path, &settings_for_tests(&[])).unwrap_err();
         assert!(matches!(error, OpenError::Migrate(MigrateError::SchemaTooNew { current: 99, head: 5 })), "{error:?}");
         assert!(error.to_string().contains("written by a newer app version"), "{error}");
+    }
+
+    /// A file as an earlier release left it: the current storage format, the migrations up to `upto` applied and
+    /// recorded with that release's version, a few rows with non-ASCII texts, fractions of a second and a NULL.
+    fn earlier_release_file(path: &Path, upto: usize) {
+        let config = Config::default().with("storage_compatibility_version", TARGET_STORAGE_VERSION).unwrap();
+        let mut conn = Connection::open_with_flags(path, config).unwrap();
+        migrations::migrate_with(&mut conn, "1.4.2", &migrations::ALL[..upto]).unwrap();
+        conn.execute_batch(
+            "INSERT INTO settings VALUES ('written_by', 'earlier release');
+             INSERT INTO logs (tenant, log_type, filename, timestamp, level, message, raw_line) VALUES
+                ('dev', 'trace', 'a.log', '2026-01-15 10:00:00.123', 'INFO', 'grüße ✓ from before', 'raw one'),
+                ('dev', 'trace', 'a.log', '2026-01-15 10:00:01', 'ERROR', 'second', NULL);
+             CHECKPOINT",
+        )
+        .unwrap();
+    }
+
+    fn log_rows(c: &Connection) -> duckdb::Result<Vec<(String, Option<String>, String)>> {
+        c.prepare("SELECT message, raw_line, CAST(timestamp AS VARCHAR) FROM logs ORDER BY id")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect()
+    }
+
+    fn applied_by(c: &Connection) -> duckdb::Result<Vec<(i32, String)>> {
+        c.prepare("SELECT version, app_version FROM schema_version ORDER BY version")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn a_file_of_an_earlier_release_opens_in_place_with_nothing_to_migrate() {
+        let dir = tempfile::tempdir().unwrap();
+        earlier_release_file(&dir.path().join("cpi.duckdb"), migrations::ALL.len());
+        let db = open(dir.path(), &[("APP_VERSION", "9.9.9")]);
+        let applied = db.read(applied_by).await.unwrap();
+        assert_eq!(applied, (1..=5).map(|v| (v, "1.4.2".to_owned())).collect::<Vec<_>>(), "nothing ran again");
+        let expected = [
+            ("grüße ✓ from before".to_owned(), Some("raw one".to_owned()), "2026-01-15 10:00:00.123".to_owned()),
+            ("second".to_owned(), None, "2026-01-15 10:00:01".to_owned()),
+        ];
+        assert_eq!(db.read(log_rows).await.unwrap(), expected);
+        // new rows continue after the old ids, and everything survives a restart
+        db.write(|c| {
+            c.execute(
+                "INSERT INTO logs (tenant, log_type, filename, timestamp) VALUES ('dev', 'trace', 'b', now())",
+                [],
+            )
+        })
+        .await
+        .unwrap();
+        db.close(Duration::from_secs(1)).await;
+        let db = open(dir.path(), &[("APP_VERSION", "9.9.9")]);
+        assert_eq!(db.read(count_sql("SELECT count(DISTINCT id) FROM logs")).await.unwrap(), 3);
+        let written_by: String = db
+            .read(|c| c.query_row("SELECT value FROM settings WHERE key = 'written_by'", [], |r| r.get(0)))
+            .await
+            .unwrap();
+        assert_eq!(written_by, "earlier release");
+        db.close(Duration::from_secs(1)).await;
+    }
+
+    #[tokio::test]
+    async fn a_file_at_an_older_schema_version_is_migrated_on_open_and_keeps_its_rows() {
+        for upto in 1..migrations::ALL.len() {
+            let dir = tempfile::tempdir().unwrap();
+            earlier_release_file(&dir.path().join("cpi.duckdb"), upto);
+            let db = open(dir.path(), &[("APP_VERSION", "9.9.9")]);
+            let applied = db.read(applied_by).await.unwrap();
+            let expected: Vec<(i32, String)> = migrations::ALL
+                .iter()
+                .enumerate()
+                .map(|(i, m)| (m.version, if i < upto { "1.4.2" } else { "9.9.9" }.to_owned()))
+                .collect();
+            assert_eq!(applied, expected, "stopped after {upto}");
+            let rows = db.read(log_rows).await.unwrap();
+            assert_eq!(rows.len(), 2, "stopped after {upto}");
+            assert_eq!(rows[0].0, "grüße ✓ from before");
+            assert_eq!(rows[0].2, "2026-01-15 10:00:00.123");
+            assert!(db.read(|c| storage::texts_compressed(c, "logs")).await.unwrap(), "stopped after {upto}");
+            db.close(Duration::from_secs(1)).await;
+        }
     }
 }

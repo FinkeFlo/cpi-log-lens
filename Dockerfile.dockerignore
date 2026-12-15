@@ -1,5 +1,5 @@
 # Allow-list for Dockerfile (the Rust image): only what the build needs is sent to the Docker build.
-# BuildKit reads this file instead of .dockerignore for builds of Dockerfile (Dockerfile.python has its own).
+# BuildKit reads this file instead of .dockerignore for builds of Dockerfile.
 *
 !rust/
 rust/target/
@@ -9,8 +9,3 @@ frontend/tailwind.css
 scripts/*
 !scripts/build-css.sh
 !scripts/tailwind.input.css
-# The server crate embeds these files of the Python backend (shared migrations, synthetic sample log).
-!backend/app/migrations/
-backend/app/migrations/*
-!backend/app/migrations/*.sql
-!backend/mock/trace_sample.log

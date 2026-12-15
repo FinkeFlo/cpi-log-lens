@@ -1,5 +1,5 @@
 //! When each schedule and the retention are due next. Pure: every function gets the time it works at, so the rules of
-//! APScheduler's interval triggers that the Python backend relied on can be tested without a clock.
+//! APScheduler's interval triggers that the earlier Python implementation relied on can be tested without a clock.
 //!
 //! A slot is due at `next` and then every `every` after that. A slot that is late runs once, not once per interval it
 //! missed (APScheduler's `coalesce`), and its next time is the first one on its grid after now. A slot that was moved

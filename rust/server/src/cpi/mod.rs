@@ -1,4 +1,4 @@
-//! SAP Cloud Integration API access (`backend/app/cpi/`): the client, readable errors and the fake server the demo
+//! SAP Cloud Integration API access: the client, readable errors and the fake server the demo
 //! tenant talks to.
 
 pub mod client;

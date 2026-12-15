@@ -105,7 +105,7 @@ def test_a_restart_forgets_the_last_job_but_keeps_its_history(own):
         assert [r["id"] for r in client.get("/api/fetch/runs").json()] == [job["job_id"]]
 
 
-GRACEFUL = (0, -signal.SIGTERM)  # exit code 0, or the signal itself re-raised after the clean-up (uvicorn)
+GRACEFUL = (0, -signal.SIGTERM)  # exit code 0, or the signal itself re-raised after the clean-up
 
 
 def test_a_graceful_stop_checkpoints_the_database(own):

@@ -1,4 +1,4 @@
-//! `/api/schedules`: recurring fetches (`backend/app/api/schedules.py`).
+//! `/api/schedules`: recurring fetches.
 
 use super::fetch::start_error;
 use crate::AppState;

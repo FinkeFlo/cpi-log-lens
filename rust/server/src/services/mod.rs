@@ -1,4 +1,4 @@
-//! What the API does with the repositories (`backend/app/services/`).
+//! What the API does with the repositories.
 
 pub mod backup;
 pub mod fetch;

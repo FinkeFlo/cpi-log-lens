@@ -1,4 +1,4 @@
-//! Database file storage: format checks, the compressed-storage upgrade and backups (`backend/app/storage.py`).
+//! Database file storage: format checks, the compressed-storage upgrade and backups.
 //!
 //! DuckDB compresses long text columns with FSST by default. ZSTD makes the log texts (message, raw_line) several
 //! times smaller, but only in files with storage version v1.2.0 or newer; in older files a column declared ZSTD
@@ -66,7 +66,7 @@ pub fn with_compressed_texts(create_sql: &str) -> Result<String, StorageUpgradeE
     let mut sql = create_sql.to_owned();
     for column in COMPRESSED_COLUMNS {
         let pattern = Regex::new(&format!(r"\b{column} VARCHAR\b")).map_err(|e| StorageUpgradeError(e.to_string()))?;
-        // Columns that already declare a compression are left alone (Python: a negative lookahead).
+        // Columns that already declare a compression are left alone.
         let found: Vec<_> =
             pattern.find_iter(&sql).filter(|m| !sql[m.end()..].starts_with(" USING COMPRESSION")).collect();
         let [only] = found.as_slice() else {

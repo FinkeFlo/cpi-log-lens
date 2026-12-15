@@ -1,15 +1,14 @@
-# The Rust implementation (rust/, see docs/superpowers/specs/2026-12-10-desktop-app-design.md): format, lint, unit tests,
-# coverage, dependency policy, the parity gate against the Python backend (the contract suite, the database round trips
-# and differentials, the browser journey, the rendered accessibility audit and the scale test, all against the Rust
-# server) and a build on macOS and Windows. Runs only when something it depends on changes.
+# The server, the CLI and the desktop app (rust/): format, lint, unit tests, coverage, dependency policy, the contract
+# suite (contract/, the specification of the API), the browser journey, the rendered accessibility audit, the scale
+# test and a build on macOS and Windows. Runs only when something it depends on changes.
 name: rust
 
 on:
   pull_request:
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", ".github/workflows/rust.yml"]
   push:
     branches: [main]
-    paths: ["rust/**", "contract/**", "frontend/**", "scripts/db-roundtrip.py", "scripts/logs-differential.py", "scripts/parser-differential.py", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", "backend/app/parsing/**", "backend/app/migrations/**", ".github/workflows/rust.yml"]
+    paths: ["rust/**", "contract/**", "frontend/**", "scripts/build-css.sh", "scripts/tailwind.input.css", "scripts/server-under-test.mjs", "scripts/test-e2e.mjs", "scripts/test-rendered-accessibility.mjs", ".github/workflows/rust.yml"]
 
 permissions:
   contents: read
@@ -74,8 +73,7 @@ jobs:
           arguments: --all-features
 
   contract:
-    # The whole contract suite (contract/) against the Rust server: it is the specification, and the Rust server
-    # implements all of it.
+    # The whole contract suite (contract/) against the server: it is the specification of the API.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -92,36 +90,18 @@ jobs:
       - name: Build the server
         working-directory: rust
         run: cargo build --locked --release --package cpi-log-lens
-      - name: Database files open in both implementations
-        # Python writes a file, Rust opens and extends it and writes one of its own, Python opens that.
+      - name: Install and lint the contract tests
+        working-directory: contract
         run: |
-          dir=$(mktemp -d)
-          (cd backend && uv sync --locked && PYTHONPATH=. uv run --locked python ../scripts/db-roundtrip.py make "$dir")
-          (cd rust && CPI_ROUNDTRIP_DIR="$dir" cargo test --locked --release -p cpi-log-lens-server --test python_roundtrip)
-          (cd backend && PYTHONPATH=. uv run --locked python ../scripts/db-roundtrip.py check "$dir")
-      - name: The log list, the query API and the statistics answer like Python
-        # The contract tests for these fill the database through a fetch, which Rust cannot do yet. Instead Python
-        # answers a long list of requests about synthetic entries, and the Rust server answers the same list.
-        run: |
-          dir=$(mktemp -d)
-          (cd backend && PYTHONPATH=. uv run --locked python ../scripts/logs-differential.py make "$dir")
-          (cd backend && PYTHONPATH=. uv run --locked python ../scripts/logs-differential.py answers "$dir")
-          (cd rust && CPI_DIFF_DIR="$dir" cargo test --locked --release -p cpi-log-lens-server --test python_logs)
-      - name: The log parser reads like Python
-        # Awkward files (line ends, invalid UTF-8, odd white space, multi-line messages, gzip): Python parses them and
-        # writes the rows, the Rust parser reads the same files and must produce the same rows.
-        run: |
-          dir=$(mktemp -d)
-          (cd backend && PYTHONPATH=. uv run --locked python ../scripts/parser-differential.py make "$dir")
-          (cd rust && CPI_PARSER_DIFF_DIR="$dir" cargo test --locked --release -p cpi-log-lens-server --test python_parser)
+          uv sync --locked
+          uv run --locked ruff check --output-format github .
+          uv run --locked ruff format --check .
       - name: Contract tests against the Rust server
         working-directory: contract
         env:
           CONTRACT_SERVER_CMD: ${{ github.workspace }}/rust/target/release/cpi-log-lens serve --port {port}
           CONTRACT_SERVER_CWD: ${{ github.workspace }}
-        run: |
-          uv sync --locked
-          uv run --locked pytest
+        run: uv run --locked pytest
 
   browser:
     # The main journey in a real browser and the rendered accessibility audit (axe-core) against the Rust server. The
@@ -144,7 +124,7 @@ jobs:
         with:
           node-version: 24
       - name: Install pinned browser test tools
-        # The same versions as the python image gets in ci.yml: change both together.
+        # The same versions as the image job of ci.yml: change both together.
         run: |
           mkdir -p "$RUNNER_TEMP/axe-browser"
           npm install --prefix "$RUNNER_TEMP/axe-browser" --no-save --no-package-lock \
@@ -169,8 +149,8 @@ jobs:
         run: node scripts/test-e2e.mjs
 
   scale:
-    # The scale test of the Python backend (backend/tests/test_scale.py) ported: 1 million entries imported with a small
-    # DuckDB memory limit, then the common queries timed. Release build, as shipped.
+    # 1 million entries imported with a small DuckDB memory limit, then the common queries timed. Release build, as
+    # shipped.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

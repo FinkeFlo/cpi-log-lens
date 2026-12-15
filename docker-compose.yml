@@ -1,5 +1,4 @@
-# The Rust server (Dockerfile). The Python image is the escape hatch for one release:
-#   docker compose -f docker-compose.yml -f docker-compose.python.yml up --build
+# CPI Log Lens (Dockerfile, the Rust server): docker compose up --build -d
 services:
   app:
     build: .

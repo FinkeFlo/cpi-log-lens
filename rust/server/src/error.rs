@@ -1,4 +1,4 @@
-//! The error shape of the API: an HTTP status and a JSON body `{"detail": ...}` (`backend/app/errors.py`).
+//! The error shape of the API: an HTTP status and a JSON body `{"detail": ...}`.
 
 use axum::Json;
 use axum::http::{HeaderValue, StatusCode, header};

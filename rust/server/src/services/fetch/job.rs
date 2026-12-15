@@ -1,4 +1,4 @@
-//! The state of one fetch job and the events it sends (`FetchJob` in `backend/app/services/fetch.py`).
+//! The state of one fetch job and the events it sends.
 //!
 //! Everything a job knows sits behind one lock, and events are sent while it is held. A subscriber that attaches (one
 //! lock: status, snapshot, subscription) therefore never misses an event nor sees one twice, and the events of

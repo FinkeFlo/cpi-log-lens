@@ -4,84 +4,72 @@ Thanks for your interest in improving CPI Log Lens.
 
 ## Development setup
 
-Requirements: Docker. To run the backend directly, [uv](https://docs.astral.sh/uv/) (it installs a
-matching Python if needed). For the Rust server, a Rust toolchain (see `rust/README.md`).
+Requirements: a Rust toolchain (stable, see `rust-version` in `rust/Cargo.toml`) for the server,
+[uv](https://docs.astral.sh/uv/) for the contract tests (it installs a matching Python), Node.js for the
+frontend test scripts, and Docker only to build the image.
 
 ```bash
-# Live reload of the Python backend and the frontend from the working tree
-# (compose.dev.yaml builds Dockerfile.python; the default image, Dockerfile, is the Rust server)
-docker compose -f docker-compose.yml -f compose.dev.yaml up --build
-
-# The Rust server (no live reload; the first build compiles DuckDB, a few minutes)
-cd rust && FRONTEND_DIR=../frontend MOCK=true cargo run -- serve
+scripts/build-css.sh                                              # the UI stylesheet (not in git)
+cd rust && FRONTEND_DIR=../frontend MOCK=true cargo run -- serve   # http://127.0.0.1:8080
 ```
+
+The first build compiles DuckDB (a few minutes); after that a change rebuilds in seconds. There is no live
+reload: stop the server and run it again (`scripts/build-css.sh --watch` rebuilds the stylesheet on every
+change to the frontend). Settings are environment variables (see the README); `DB_PATH`, `LOGS_DIR` and
+`TENANTS_CONFIG` point the server at your own files.
 
 Try your changes without a CPI tenant: use **Try demo data** on the start page, or run with
 `MOCK=true`.
 
-Without Docker:
+Before pushing, run the checks CI runs (`.github/workflows/rust.yml`, in `rust/`):
 
 ```bash
-cd backend
-uv sync        # .venv with the locked dependencies and the dev tools
-DB_PATH=../data/cpi_logs.duckdb LOGS_DIR=../data/logs TENANTS_CONFIG=../config/tenants.jsonc \
-  uv run uvicorn app.main:app --reload --port 8080
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+cargo llvm-cov --locked --package cpi-log-lens-server --fail-under-lines 95   # needs cargo-llvm-cov
 ```
 
-Python dependencies are declared in `backend/pyproject.toml` and pinned, including all transitive
-packages, in `backend/uv.lock`. After changing them, run `uv lock` and commit both files; CI and the
-image build fail if the lock file is out of date.
+Rust dependencies are pinned in `rust/Cargo.lock`; `cargo deny check` (in `rust/`) checks licenses and
+advisories. Unit tests sit next to the code (`#[cfg(test)]` modules); tests that start the whole app use
+`rust/server/src/test_support.rs`, with a fresh DuckDB file per test and CPI calls going to the in-process fake
+CPI server (`rust/server/src/cpi/fake.rs`), so no tenant is needed. Use synthetic log lines only. `cargo test
+--release -p cpi-log-lens-server --test scale -- --ignored` runs the scale test (1 million entries): importing
+must not grow the process by anything like the file size, and the common queries must stay fast. CI runs it; the
+normal run skips it. More in `rust/README.md`.
 
-Before pushing, run the checks CI runs (in `backend/`):
+**Schema changes** are a new migration with the next number, registered in `ALL` in
+`rust/server/src/db/migrations.rs`: a `vNNNN_<what>.sql` file in `rust/server/migrations/` (embedded with
+`include_str!`) or a Rust function for data changes. Each migration runs once, in its own transaction, recorded in
+`schema_version`. Never edit a migration that has been released; add a new one. A test fails when a `.sql` file is
+not registered.
+
+The HTTP API has black-box **contract tests** in `contract/`; they are its specification. They start the server
+as a real process and talk plain HTTP to it, so they describe what the API promises independently of how it is
+implemented. By default they run the release build:
 
 ```bash
-uv run ruff check .      # lint (add --fix for automatic fixes)
-uv run ruff format .     # formatting
-uv run mypy .            # type check
-uv run pytest --cov      # tests; fails below the 95 % coverage gate or when one test runs over 60 s
+(cd rust && cargo build --release -p cpi-log-lens)
+cd contract && uv run --locked pytest       # about a minute and a half
+uv run --locked ruff check . && uv run --locked ruff format --check .
 ```
 
-**Schema changes** go into a new migration file in `backend/app/migrations/` with the next number:
-`vNNNN_<what>.sql`, or `vNNNN_<what>.py` with an `upgrade(conn)` function for data changes. Each
-migration runs once, in its own transaction, recorded in `schema_version`. Never edit a migration
-that has been released; add a new one. Until the Python backend is removed, register the migration in `rust/server/src/db/migrations.rs` as
-well (a `.sql` file is shared through `include_str!`, a `.py` file is ported); a Rust test fails when the two lists differ.
+A change to an endpoint, a field, a filter or an error gets a contract test as well; see `contract/README.md`.
 
-The HTTP API also has black-box **contract tests** in `contract/` (`cd contract && uv run --locked pytest`, about
-a minute and a half). They start the server as a real process and talk plain HTTP to it, so they describe what
-the API promises independently of how it is implemented. A change to an endpoint, a field, a filter or an error
-gets a contract test as well; see `contract/README.md`.
-
-The Rust implementation that replaces the Python backend (plan:
-`docs/superpowers/specs/2026-12-10-desktop-app-design.md`) lives in `rust/`; see `rust/README.md` for its checks.
-Since phase 7 the Docker image is the Rust server. The Python backend stays the reference until phase 9: the contract
-tests decide what is right, and it stays buildable as `Dockerfile.python` (the `python` image, an escape hatch).
-
-**Docker images.** `docker build -t cpi-log-lens .` builds the Rust image (`Dockerfile`), `docker build -f
-Dockerfile.python -t cpi-log-lens:python .` the Python one. Each has its own allow-list ignore file
-(`Dockerfile.dockerignore`, `Dockerfile.python.dockerignore`; BuildKit reads them instead of `.dockerignore`):
-a file the build needs must be allowed there. The Rust build compiles the dependencies in a layer of their own, so a
-change to Rust sources rebuilds in seconds, while a change to `Cargo.lock` or a manifest compiles DuckDB again (a few
-minutes). The server crate embeds a few files of the Python backend (`backend/app/migrations/*.sql`,
-`backend/mock/trace_sample.log`); they are in the Rust build context for that reason. The `image` job of `ci.yml`
-builds both images, runs the same smoke test, axe audit and end-to-end journey against each container and scans each
-with Trivy. The runtime image has no curl or Python: `cpi-log-lens healthcheck` is the `HEALTHCHECK`.
-
-Tests live in `backend/tests/`. `uv run pytest -m perf` runs the scale tests (`tests/test_scale.py`, 1 million
-entries, about 5 s): importing a 150 MB file with a small DuckDB memory limit must not grow the process by anything
-like the file size, and the common queries must stay fast. CI runs them; the normal run skips them. Each test gets a fresh DuckDB file and a started app, called through
-httpx without a server; CPI requests go to an in-process fake CPI server (`app/cpi/fake.py`), so no
-tenant is needed. Use synthetic log lines only (`log_line()` / `numbered_lines()`). A known bug can be pinned
-with `@pytest.mark.xfail(reason="<finding or issue>: …")`; xfail is strict, so remove the marker in the
-change that fixes it.
+**Docker image.** `docker build -t cpi-log-lens .` builds the image (`Dockerfile`). Its allow-list ignore file is
+`Dockerfile.dockerignore` (BuildKit reads it instead of `.dockerignore`): a file the build needs must be allowed
+there. The build compiles the dependencies in a layer of their own, so a change to Rust sources rebuilds in seconds,
+while a change to `Cargo.lock` or a manifest compiles DuckDB again (a few minutes). The `image` job of `ci.yml`
+builds it, runs a smoke test, the axe audit and the end-to-end journey against the container and scans it with
+Trivy. The runtime image has no curl: `cpi-log-lens healthcheck` is the `HEALTHCHECK`.
 
 The frontend JavaScript has no build step: `frontend/js/` holds native ES modules (`api.js` for all
 API calls, Alpine stores in `stores/`, one component per page in `pages/`, see
 [ADR 7](docs/adr/0007-frontend-es-modules.md)). Alpine and Chart.js are vendored in
 `frontend/vendor/`. Tailwind CSS 4 and daisyUI 5 are compiled into the ignored
 `frontend/tailwind.css` with the pinned standalone CLI and plugin; no Node.js or npm is needed.
-Docker builds the stylesheet into the image, and the development Compose file watches frontend
-sources and rebuilds it. To build it directly, run `scripts/build-css.sh`. Run
+Docker builds the stylesheet into the image. To build it directly, run `scripts/build-css.sh`
+(`--watch` rebuilds it on every change). Run
 `scripts/vendor-frontend.sh` only when vendoring or updating Alpine or Chart.js.
 Run `node scripts/test-browse-url.mjs` to check Browse URL round-tripping and invalid-state handling,
 paging (newer, older, jump to time, page size), the result states (no data yet, no matches, failed
@@ -93,14 +81,19 @@ and `node scripts/test-connection-test.mjs` for the wording of connection test r
 Run `node scripts/test-accessibility.mjs` to check page links and titles, native-dialog focus
 handling, backdrop dismissal/focus restoration, mobile navigation naming, and keyboard activation
 of log details. CI also runs `scripts/test-rendered-accessibility.mjs` and `scripts/test-e2e.mjs` against its
-smoke-test container with Chromium via Playwright (pinned test-only versions: axe-core 4.14.1,
+smoke-test container and against the release build (`browser` job of `rust.yml`) with Chromium via Playwright (pinned test-only versions: axe-core 4.14.1,
 Playwright 1.66.0, set in the `image` job of `.github/workflows/ci.yml`; Dependabot does not track them, so
 update them by hand and read the Playwright release notes, since each Playwright release supports only certain
 Ubuntu versions); these do not add frontend runtime or build dependencies. `test-e2e.mjs` walks the
 main journey in a real browser (demo import, filters, shareable address, entry drawer, Fetch
-selection after a reload, stats). To run it locally, start the app (for example with a fresh
-`DB_PATH`) and run
-`CPI_LOG_LENS_URL=http://127.0.0.1:8080 PLAYWRIGHT_MODULE=<path to playwright/index.mjs> node scripts/test-e2e.mjs`.
+selection after a reload, stats). To run it locally against a release build on a fresh database:
+`SERVER_CMD="rust/target/release/cpi-log-lens serve --port {port}" MOCK=true DB_PATH=/tmp/e2e/cpi.duckdb
+PLAYWRIGHT_MODULE=<path to playwright/index.mjs> node scripts/test-e2e.mjs` (or start the app yourself and set
+`CPI_LOG_LENS_URL` instead of `SERVER_CMD`).
+
+The sample log of the demo tenant and `MOCK=true` is synthetic:
+`python3 scripts/generate-sample-log.py` regenerates `rust/server/assets/trace_sample.log` (deterministic, the same
+file every time). Its numbers (1,803 entries, 12 IFlows) are part of the contract.
 
 The UI uses a small local SVG sprite and logo/favicon assets generated by a script. To regenerate
 them, run `python3 scripts/build-icons.py`; this downloads the pinned
@@ -130,9 +123,11 @@ Behaviour changes are developed test-first. This is a rule for every change, not
 3. **Refactor.** Clean up with the tests green. Refactoring and behaviour changes stay in separate
    commits.
 
-Where the tests go: backend behaviour in `backend/tests/` (`uv run pytest`), frontend logic in a
-`scripts/test-*.mjs` script that CI runs. If a bug cannot be fixed in the same change, pin it with
-`@pytest.mark.xfail(reason="<issue>: …")` (strict, see above).
+Where the tests go: API behaviour in the contract suite (`contract/`), server internals in the Rust unit
+tests next to the code (`cargo test`), frontend logic in a `scripts/test-*.mjs` script that CI runs. If a bug
+cannot be fixed in the same change, pin it with a test marked `#[ignore = "<issue>: …"]` (Rust) or
+`@pytest.mark.xfail(reason="<issue>: …", strict=True)` (contract suite) and remove the marker in the change that
+fixes it.
 
 Exceptions need a reason in the pull request: documentation, comments, dependency bumps, CSS-only or
 copy changes, and CI or build configuration that has no test seam. Everything else without a test is
@@ -151,7 +146,8 @@ before the change. Do not lower a coverage or quality gate to get a change throu
   `docker`, `ci`, `docs`. The body explains *why*. Release notes and versions are generated from
   these messages.
 - Keep refactoring and behavior changes in separate commits.
-- CI must pass (lint, formatting, type check, tests, dependency audit, image builds and smoke tests). Describe how you
+- CI must pass (formatting, clippy, tests, coverage, dependency policy, contract suite, browser tests, image
+  build and smoke test). Describe how you
   tested the change in the pull request, including the failing test from the [test-first](#test-first) step.
 - Update the README configuration table when you add or change an environment variable.
 

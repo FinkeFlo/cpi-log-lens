@@ -1,6 +1,6 @@
 //! Configuration: every setting comes from an environment variable of the same name in upper case
 //! (`db_path` from `DB_PATH`); all of them are optional. The names, defaults and limits are those of the
-//! Python backend (`backend/app/config.py`) and of the table in the README.
+//! table in the README.
 //!
 //! Invalid values stop the start with a message naming the variable (all invalid variables are listed).
 //! Empty variables count as unset.
@@ -62,7 +62,7 @@ pub struct Settings {
     pub write_lock_timeout_s: f64,
     pub stats_cache_seconds: f64,
     // Operations
-    /// Read so that a configuration written for the Python backend stays valid; nothing uses it (the Rust server has
+    /// Read so that a configuration written for the earlier Python image stays valid; nothing uses it (the Rust server has
     /// no watchdog, see the README).
     pub watchdog_stall_seconds: f64,
     pub log_level: LogLevel,
