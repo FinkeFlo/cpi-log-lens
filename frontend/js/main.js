@@ -2,9 +2,11 @@
 // Native ES modules, no build step; libraries are vendored in /vendor.
 import Alpine from '../vendor/alpine.esm.min.js';
 
+import { copyText } from './clipboard.js';
 import browsePage from './pages/browse.js';
 import { registerDialogDirective } from './dialog.js';
 import fetchPage from './pages/fetch.js';
+import { buildLlmInstructions } from './llm-instructions.js';
 import settingsPage from './pages/settings.js';
 import statsPage from './pages/stats.js';
 import fetchJob from './stores/fetchJob.js';
@@ -24,6 +26,18 @@ Alpine.data('fetchPage', fetchPage);
 Alpine.data('statsPage', statsPage);
 Alpine.data('settingsPage', settingsPage);
 registerDialogDirective(Alpine);
+
+// The "Copy for LLM" button in the navbar. The text is built synchronously, so the copy stays inside the click
+// (WebKit, as in the desktop window, refuses clipboard writes after an await).
+Alpine.data('llmCopy', () => ({
+  async copy() {
+    const ok = await copyText(buildLlmInstructions({ origin: window.location.origin }));
+    this.$store.toast.notify(
+      ok ? 'Instructions for your LLM copied' : "Couldn't copy the instructions. Your browser blocked the clipboard.",
+      ok ? 'success' : 'error',
+    );
+  },
+}));
 
 window.Alpine = Alpine;
 Alpine.start();
