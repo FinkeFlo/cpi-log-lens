@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/FinkeFlo/cpi-log-lens/compare/v0.3.0...v0.4.0) (2026-12-15)
+
+
+### Features
+
+* **ui:** copy button with instructions for a local LLM ([#96](https://github.com/FinkeFlo/cpi-log-lens/issues/96)) ([fa9418a](https://github.com/FinkeFlo/cpi-log-lens/commit/fa9418a2a029d6ff5f868514927422c22e0e6c44))
+
 ## [0.3.0](https://github.com/FinkeFlo/cpi-log-lens/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 
