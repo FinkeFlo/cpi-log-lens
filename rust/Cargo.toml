@@ -48,7 +48,7 @@ flate2 = "1"
 # HTTP/2 (the CPI API speaks HTTP/1.1), the system proxy settings as httpx did.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "system-proxy"] }
 percent-encoding = "2"
-base64 = "0.22"
+base64 = "0.23"
 # Job ids (random UUIDs) and the stream of progress events.
 uuid = { version = "1", default-features = false, features = ["v4"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
