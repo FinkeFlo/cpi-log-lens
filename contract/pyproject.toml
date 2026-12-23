@@ -9,12 +9,12 @@ dependencies = [
     "pytest==9.2.0",
     "pytest-timeout==2.4.0",
     # The mock CPI server the tests start for regular (non-demo) tenants.
-    "starlette==1.7.0",
-    "uvicorn==0.56.0",
+    "starlette==1.11.2",
+    "uvicorn==0.58.0",
 ]
 
 [dependency-groups]
-dev = ["ruff==0.17.6"]
+dev = ["ruff==0.17.8"]
 
 [tool.uv]
 package = false
